@@ -1,9 +1,0 @@
-# Start here — hand this repository to Claude Code
-Copy these files to your project root (preserve existing project files and merge if needed). Open Claude Code in that directory. Paste the following prompt:
-
-> You are the lead implementation agent for Folio, an Ajaia job assignment. Read CLAUDE.md, AGENTS.md, PLAN.md, ARCHITECTURE.md, progress.md, docs/DESIGN.md and docs/TESTING.md. Inspect the current repo and actual remaining assignment time. Execute the P0 milestones sequentially, beginning with T00. Use actual hosted persistence and enforce authorization, not mock-only behavior. Maintain progress.md and AI_WORKFLOW.md with truthful evidence, update decisions when deviating, and make focused commits when appropriate. Run tests and verify real browser flows. Deploy early, reserve the final hour for packaging and video, and stop feature work at the cutoff. Do not invent credentials, URLs, completed features or test results. Ask only for genuinely blocking account access or material irreversible choices. Finish with a precise handoff and reviewer-ready documentation. The human owns the final video and submission.
-
-## File map
-AGENTS.md canonical instructions; agent.md alias; CLAUDE.md auto-entry; PLAN.md milestone backlog; progress.md handoff ledger; ARCHITECTURE.md schema/API/save/security contracts; docs/DESIGN.md UX; docs/TESTING.md QA; docs/DECISIONS.md tradeoffs; docs/DEMO.md video outline; README.md, AI_WORKFLOW.md, SUBMISSION.md, video-url.txt reviewer templates; .env.example configuration template.
-
-This is a planning pack, not a completed application. The selected architecture, brand name and scope are proposed decisions; change only for a documented reason. Set actual time remaining before implementation. No deployment or provider account was verified by creating this pack.

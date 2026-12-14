@@ -1,5 +1,7 @@
 # Folio — implementation master plan
-Status: M1 to M4 built and verified locally against the hosted database; deployed to Vercel; submission remains. Assignment: Ajaia I-Native Full Stack Developer.
+> The original plan, kept as a record. The finished app goes further than this scope; see [README.md](README.md).
+
+Status: M1 to M4 built and verified locally against the hosted database; deployed to Vercel. Assignment: Ajaia I-Native Full Stack Developer.
 
 ## Product contract
 A focused document workspace for writing, importing and sharing. Primary journey: sign in as Alice → create and format a document → see Saved → reload → import a text file → grant Bob access → sign in as Bob → see Shared with me → open document. A third user Charlie cannot access it even with its URL. No real-time coediting promises. Better than a generic clone in clarity of save state, sharing transparency and visual finish, not feature count.

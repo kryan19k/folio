@@ -1,7 +1,14 @@
 # Folio
-A focused document workspace: write, import and share. Built for the Ajaia developer assignment.
+A collaborative document workspace: write, import, share and edit together live. Built for the Ajaia developer assignment.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
+  <img alt="Folio with the document Q1 Product Strategy open in the editor" src="docs/images/editor-light.png">
+</picture>
 
 - **Live app:** https://folio-three-red.vercel.app
+- **Video walkthrough (5 minutes):** https://www.loom.com/share/77c235d524654ae795068e442d3cb9fa
+- **Built with:** Next.js, React, TypeScript, Tailwind CSS, Tiptap, Yjs and Supabase (Postgres, Auth, Realtime), hosted on Vercel
 - **Demo accounts** (deliberately public, so keep private text out): `alice@example.com` (owner), `bob@example.com` (recipient), `charlie@example.com` (outsider). Password for all three: `folio-demo-2026`. The login page has one-click buttons.
 
 ## Review it in three minutes
@@ -42,4 +49,4 @@ No voice typing, spell-check beyond the browser's, translation, add-ons, folders
 
 Limits of what is there: suggestions cover text and new lines, not formatting or inserted objects. On screen a page breaks between paragraphs and list items, so a printed page can break a little differently. Footnotes are listed at the end of the document, though Word files place them on their page. Word files get equations as LaTeX text and drawings as pictures. Restoring a version starts a new undo history.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for design, [docs/DECISIONS.md](docs/DECISIONS.md) for tradeoffs, [progress.md](progress.md) for test evidence.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for design, [docs/DECISIONS.md](docs/DECISIONS.md) for tradeoffs, [progress.md](progress.md) for test evidence, and [AI_WORKFLOW.md](AI_WORKFLOW.md) for how AI was used.

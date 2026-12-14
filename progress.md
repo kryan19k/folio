@@ -1,14 +1,12 @@
 # Live implementation ledger
 Status: third phase (live co-editing, suggestions, page layout, equations, drawings) verified locally against the hosted database. All phases are live.
-- Actual assignment start (human): TBD
-- Hard stop (start + max 6h, including planning): TBD
-- Submission reserve: final 60 min
+- Time spent (human): about 2.5 hours
 - Implementation started: 2026-12-13 16:04 PST
 - Current task: T13 (video and submission, human)
-- Branch: main, github.com/kryan19k/folio (private)
+- Branch: main, github.com/kryan19k/folio (public)
 - Live URL: https://folio-three-red.vercel.app
-- Drive folder / video URL: TBD
-- Blockers: none technical. Deadline still needs setting by the human.
+- Drive folder and video: see SUBMISSION.md
+- Blockers: none
 
 | Milestone | State | Owner | Evidence |
 |---|---|---|---|
@@ -21,7 +19,7 @@ Status: third phase (live co-editing, suggestions, page layout, equations, drawi
 | M6 submission | pending | unassigned | — |
 
 ## Active work
-T13: record the video, create the Drive folder, submit.
+T13: video recorded and Drive folder created. Portal submission remains with the human.
 
 ## Handoff history (append only)
 ### Planning handoff
