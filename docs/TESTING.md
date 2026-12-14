@@ -12,7 +12,7 @@ Use Vitest for import and save logic; meaningful tests required. At least one re
 | U04 | unknown node/mark, malformed nesting, oversized/deep JSON | validation fails |
 | U05 | title empty/too long, missing patch fields | validation fails |
 | U06 | edits during in-flight save | next request uses new revision and latest content |
-| U07 | network error/conflict | dirty snapshot retained; conflict stops autosave |
+| U07 | network error/conflict | dirty snapshot retained; newer copies merge; a replaced document stops autosave |
 | I01 | Alice creates, updates, refreshes | persisted JSON and title, revision advances |
 | I02 | Bob direct GET/PATCH before share | denied; list excludes doc |
 | I03 | Alice grants Bob; Bob list/detail | shared doc visible read-only |

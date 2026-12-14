@@ -8,6 +8,11 @@ import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { TableKit } from "@tiptap/extension-table";
+import { Code } from "@tiptap/extension-code";
+import { CodeBlock } from "@tiptap/extension-code-block";
+import { BlockMath, InlineMath } from "@tiptap/extension-mathematics";
+import { parseDrawing } from "./drawing";
+import { Deletion, Drawing, Footnote, Insertion, PageBreak } from "./editor-nodes";
 
 export const LINE_HEIGHTS = ["1", "1.15", "1.5", "2"];
 export const MAX_INDENT = 8;
@@ -37,13 +42,22 @@ const BlockFormat = Extension.create({
 const isWebUrl = (v: unknown) => typeof v === "string" && v.length <= 2000 && /^(https?:\/\/|mailto:|tel:)/i.test(v);
 const IMAGE_PATH = /^\/api\/documents\/[0-9a-f-]{36}\/images\/[0-9a-f-]{36}$/;
 
+// Formulas come from other people: no links, no HTML, and bounded size.
+export const KATEX = { throwOnError: false, trust: false, maxSize: 20, maxExpand: 200 };
+
 // One extension list drives both the browser editor and server validation.
 export const extensions = [
   StarterKit.configure({
     heading: { levels: [1, 2, 3] },
     trailingNode: false,
+    undoRedo: false, // live editing brings its own, limited to your own changes
+    code: false, codeBlock: false,
     link: { openOnClick: false, defaultProtocol: "https", isAllowedUri: (url) => isWebUrl(url) || /^[\w-]+(\.[\w-]+)+/.test(url) },
   }),
+  // By default code refuses all other marks; suggestions have to fit inside it.
+  Code.extend({ excludes: "code" }), CodeBlock.extend({ marks: "insertion deletion" }),
+  Insertion, Deletion, Footnote, PageBreak, Drawing,
+  InlineMath.configure({ katexOptions: KATEX }), BlockMath.configure({ katexOptions: KATEX }),
   TextStyle, Color, FontFamily, FontSize, Subscript, Superscript, BlockFormat,
   Highlight.configure({ multicolor: true }),
   TextAlign.configure({ types: ["heading", "paragraph"] }),
@@ -72,8 +86,11 @@ const CELL = {
   colwidth: (v: unknown) => Array.isArray(v) && v.length <= 100 && v.every((w) => integer(0, 5000)(w)),
 };
 const NODES: Record<string, Record<string, Check>> = {
-  doc: {}, text: {}, hardBreak: {}, horizontalRule: {}, blockquote: {}, bulletList: {}, listItem: {}, taskList: {}, table: {}, tableRow: {},
+  doc: {}, text: {}, hardBreak: {}, horizontalRule: {}, pageBreak: {}, blockquote: {}, bulletList: {}, listItem: {}, taskList: {}, table: {}, tableRow: {},
   paragraph: BLOCK,
+  footnote: { note: text(2000) },
+  inlineMath: { latex: text(5000) }, blockMath: { latex: text(5000) },
+  drawing: { shapes: (v) => parseDrawing(v) !== null },
   heading: { ...BLOCK, level: oneOf(1, 2, 3) },
   codeBlock: { language: matches(/^[\w+#.-]{1,30}$/) },
   orderedList: { start: integer(0, 1_000_000), type: oneOf("1", "a", "A", "i", "I") },
@@ -81,7 +98,9 @@ const NODES: Record<string, Record<string, Check>> = {
   tableCell: CELL, tableHeader: CELL,
   image: { src: (v) => typeof v === "string" && v.length <= 2000 && (/^https:\/\//i.test(v) || IMAGE_PATH.test(v)), alt: text(500), title: text(500), width: size, height: size },
 };
+const SUGGESTION = { id: matches(/^[\w-]{1,40}$/), author: matches(/^[0-9a-f-]{36}$/), name: text(120), at: matches(/^[\d:.TZ-]{10,30}$/) };
 const MARKS: Record<string, Record<string, Check>> = {
+  insertion: SUGGESTION, deletion: SUGGESTION,
   bold: {}, italic: {}, underline: {}, strike: {}, code: {}, subscript: {}, superscript: {},
   highlight: { color },
   textStyle: { color, fontFamily: matches(/^[\w\s"',-]{1,200}$/), fontSize: matches(/^\d{1,3}(\.\d{1,4})?(px|pt|em|rem|%)$/) },

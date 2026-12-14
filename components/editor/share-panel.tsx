@@ -26,7 +26,7 @@ function RoleMenu({ role, onChange, onRemove, label }: { role: Role; onChange: (
   );
 }
 
-export function SharePanel({ documentId, title }: { documentId: string; title: string }) {
+export function SharePanel({ documentId, title, onChanged }: { documentId: string; title: string; onChanged: () => void }) {
   const { person, refresh } = useWorkspace();
   const path = `/api/documents/${documentId}/shares`;
   const [shares, setShares] = useState<Shares>();
@@ -40,7 +40,7 @@ export function SharePanel({ documentId, title }: { documentId: string; title: s
   async function run(action: () => Promise<string>) {
     setBusy(true);
     setNotice(undefined);
-    try { setNotice({ text: await action() }); await load(); void refresh(); }
+    try { setNotice({ text: await action() }); onChanged(); await load(); void refresh(); }
     catch (e) { setNotice({ text: messageOf(e), bad: true }); }
     finally { setBusy(false); }
   }

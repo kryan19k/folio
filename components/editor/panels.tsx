@@ -5,6 +5,7 @@ import { Check, MessageSquarePlus, RotateCcw, Trash2, X } from "lucide-react";
 import { api, messageOf, sendJson } from "@/lib/api";
 import { cleanContent, extensions } from "@/lib/editor-schema";
 import { highlightKey } from "@/lib/editor-highlights";
+import { BREAK, listSuggestions, settle, type Suggestion } from "@/lib/suggestions";
 import type { Access, Comment, Version } from "@/lib/types";
 import { Avatar, Dialog, timeAgo } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace/workspace";
@@ -32,7 +33,32 @@ function Composer({ label, onSubmit, onCancel, autoFocus }: { label: string; onS
   );
 }
 
-export function CommentsPanel({ documentId, editor, comments, reload, draft, setDraft, active, setActive, access, startComment, onClose }: {
+/** Edits waiting for a decision. Anyone who can edit may accept or reject them. */
+function Suggestions({ editor, canEdit }: { editor: Editor; canEdit: boolean }) {
+  const list = useEditorState({ editor, selector: ({ editor: e }) => listSuggestions(e.state.doc) });
+  const decide = (ids: string[] | null, accept: boolean) => editor.view.dispatch(settle(editor.state, ids, accept));
+  const show = (s: Suggestion) => editor.view.domAtPos(s.from + 1).node.parentElement?.scrollIntoView({ block: "center", behavior: "smooth" });
+  const quote = (text: string) => `“${text.replaceAll(BREAK, "¶").slice(0, 200)}”`;
+  if (!list.length) return null;
+  return (
+    <section aria-label="Suggestions" className="mb-5">
+      <div className="mb-2 flex items-center gap-1"><h3 className="mr-auto font-bold">Suggestions ({list.length})</h3>
+        {canEdit && list.length > 1 && <><button className="btn h-8 px-2.5" onClick={() => decide(null, true)}>Accept all</button><button className="btn h-8 px-2.5" onClick={() => decide(null, false)}>Reject all</button></>}</div>
+      <ul className="space-y-2">{list.map((s) => (
+        <li key={s.id} onClick={() => show(s)} className="rounded-xl border border-line bg-raised p-3 text-sm">
+          <div className="flex items-center gap-2.5"><Avatar name={s.name} size={28} /><p className="min-w-0 flex-1"><b>{s.name}</b> <span className="text-muted">{timeAgo(s.at)}</span></p>
+            {canEdit && <><button className="icon-btn size-8 text-good" aria-label="Accept suggestion" title="Accept" onClick={(e) => { e.stopPropagation(); decide([s.id], true); }}><Check size={18} /></button>
+              <button className="icon-btn size-8 text-bad" aria-label="Reject suggestion" title="Reject" onClick={(e) => { e.stopPropagation(); decide([s.id], false); }}><X size={18} /></button></>}</div>
+          {s.removed && <p className="mt-1.5 break-words"><b>{s.added ? "Replace" : "Delete"}</b> {quote(s.removed)}</p>}
+          {s.added && <p className="mt-1.5 break-words"><b>{s.removed ? "with" : "Add"}</b> {quote(s.added)}</p>}
+        </li>
+      ))}</ul>
+    </section>
+  );
+}
+
+export function CommentsPanel({ documentId, editor, comments, reload, draft, setDraft, active, setActive, access, canEdit, startComment, onClose }: {
+  canEdit: boolean;
   documentId: string; editor: Editor; comments: Comment[]; reload: () => Promise<void>; draft: Draft | null; setDraft: (d: Draft | null) => void;
   active: string | null; setActive: (id: string | null) => void; access: Access; startComment: () => void; onClose: () => void;
 }) {
@@ -58,6 +84,7 @@ export function CommentsPanel({ documentId, editor, comments, reload, draft, set
   return (
     <>
       <Header title="Comments" onClose={onClose} />
+      <Suggestions editor={editor} canEdit={canEdit} />
       <div className="mb-3 flex gap-1">{[false, true].map((r) => <button key={String(r)} aria-pressed={resolved === r} onClick={() => setResolved(r)} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${resolved === r ? "bg-accent-soft text-accent" : "text-muted hover:bg-hover"}`}>{r ? "Resolved" : "Open"}</button>)}</div>
       {draft ? (
         <div className="mb-3 rounded-xl border border-accent bg-raised p-3">

@@ -2,25 +2,31 @@ import "server-only";
 import type { JSONContent } from "@tiptap/core";
 import { idSchema } from "@/lib/validation";
 import { validateContent } from "@/lib/editor-schema";
-import type { Access, DocumentSummary, FolioDocument, Role, Version } from "@/lib/types";
+import type { Access, DocumentSummary, FolioDocument, PageSetup, Role, Version } from "@/lib/types";
 import { requireActor } from "./auth";
 import { ApiError } from "./http";
 
 const SUMMARY = `id, title, owner_id, created_at, updated_at, revision, trashed_at,
   owner:profiles!documents_owner_id_fkey(display_name), editor:profiles!documents_updated_by_fkey(display_name),
   document_shares(user_id, role), document_favorites(user_id)`;
+const FULL = `${SUMMARY}, content, page, collab_state, collab_epoch, live_key`;
 type Named = { display_name: string };
 type Row = {
   id: string; title: string; owner_id: string; created_at: string; updated_at: string; revision: number; trashed_at: string | null;
-  owner: Named; editor: Named | null; document_shares: { user_id: string; role: Role }[]; document_favorites: unknown[]; content?: JSONContent;
+  owner: Named; editor: Named | null; document_shares: { user_id: string; role: Role }[]; document_favorites: unknown[];
 };
+type FullRow = Row & { content: JSONContent; page: PageSetup | null; collab_state: string | null; collab_epoch: number; live_key: string };
+export const accessOf = (row: Pick<Row, "owner_id" | "document_shares">, actorId: string): Access =>
+  row.owner_id === actorId ? "owner" : row.document_shares.find((s) => s.user_id === actorId)?.role ?? "viewer";
 const summary = (row: Row, actorId: string): DocumentSummary => ({
   id: row.id, title: row.title, ownerId: row.owner_id, ownerName: row.owner.display_name,
-  access: row.owner_id === actorId ? "owner" : row.document_shares.find((s) => s.user_id === actorId)?.role ?? "viewer",
+  access: accessOf(row, actorId),
   createdAt: row.created_at, updatedAt: row.updated_at, updatedByName: row.editor?.display_name ?? null, revision: row.revision,
   trashed: !!row.trashed_at, favorite: row.document_favorites.length > 0, shared: row.document_shares.length > 0,
 });
-const full = (row: Row, actorId: string): FolioDocument => ({ ...summary(row, actorId), content: row.content! });
+const full = (row: FullRow, actorId: string): FolioDocument => ({
+  ...summary(row, actorId), content: row.content, page: row.page, collabState: row.collab_state, collabEpoch: row.collab_epoch, liveKey: row.live_key,
+});
 const notFound = () => new ApiError(404, "not_found", "Document not found.");
 
 export async function listDocuments() {
@@ -35,7 +41,7 @@ export async function listDocuments() {
 export async function getDocument(id: string) {
   const { db, person } = await requireActor();
   if (!idSchema.safeParse(id).success) throw notFound();
-  const { data, error } = await db.from("documents").select(`${SUMMARY}, content`).eq("id", id).maybeSingle().overrideTypes<Row, { merge: false }>();
+  const { data, error } = await db.from("documents").select(FULL).eq("id", id).maybeSingle().overrideTypes<FullRow, { merge: false }>();
   if (error) throw error;
   if (!data) throw notFound();
   return full(data, person.id);
@@ -59,17 +65,17 @@ export async function createDocument(input: { title?: string; content?: unknown 
   const { db, person } = await requireActor();
   const { data, error } = await db.from("documents")
     .insert({ owner_id: person.id, ...(input.title && { title: input.title }), ...(input.content !== undefined && { content: validateContent(input.content) }) })
-    .select(`${SUMMARY}, content`).single().overrideTypes<Row, { merge: false }>();
+    .select(FULL).single().overrideTypes<FullRow, { merge: false }>();
   if (error) throw error;
   return copyImages(full(data, person.id));
 }
 
-export async function updateDocument(id: string, input: { expectedRevision: number; title?: string; content?: unknown }) {
+export async function updateDocument(id: string, input: { expectedRevision: number; title?: string; content?: unknown; collabState?: string }) {
   const { db, person } = await requireActor();
   if (!idSchema.safeParse(id).success) throw notFound();
   const changes = {
     ...(input.title !== undefined && { title: input.title }),
-    ...(input.content !== undefined && { content: validateContent(input.content) }),
+    ...(input.content !== undefined && { content: validateContent(input.content), ...(input.collabState && { collab_state: input.collabState }) }),
   };
   // Atomic compare-and-update; RLS admits owners and editors, the trigger advances the revision.
   const { data, error } = await db.from("documents").update(changes)
@@ -82,9 +88,13 @@ export async function updateDocument(id: string, input: { expectedRevision: numb
   throw new ApiError(409, "stale_revision", "Someone else changed the same part of this document.");
 }
 
-export async function setDocumentState(id: string, input: { favorite?: boolean; trashed?: boolean }) {
-  await requireAccess(id, ...(input.trashed === undefined ? [] : ["owner" as const]));
+export async function setDocumentState(id: string, input: { favorite?: boolean; trashed?: boolean; page?: PageSetup | null }) {
+  await requireAccess(id, ...(input.trashed !== undefined ? ["owner" as const] : input.page !== undefined ? ["owner" as const, "editor" as const] : []));
   const { db } = await requireActor();
+  if (input.page !== undefined) {
+    const { error } = await db.from("documents").update({ page: input.page }).eq("id", id);
+    if (error) throw error;
+  }
   if (input.trashed !== undefined) {
     const { error } = await db.from("documents").update({ trashed_at: input.trashed ? new Date().toISOString() : null }).eq("id", id);
     if (error) throw error;
@@ -108,7 +118,8 @@ export async function deleteDocument(id: string) {
 
 export async function duplicateDocument(id: string) {
   const source = await getDocument(id);
-  return createDocument({ title: `Copy of ${source.title}`.slice(0, 120).toWellFormed(), content: source.content });
+  const copy = await createDocument({ title: `Copy of ${source.title}`.slice(0, 120).toWellFormed(), content: source.content });
+  return source.page ? setDocumentState(copy.id, { page: source.page }) : copy;
 }
 
 /** Images belong to one document, so content copied from another one gets its own. Row-level security decides what may be read. */

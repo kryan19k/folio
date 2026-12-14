@@ -1,5 +1,5 @@
 # Live implementation ledger
-Status: second phase (new design, themes, collaboration features) verified locally against the hosted database. First phase is live.
+Status: third phase (live co-editing, suggestions, page layout, equations, drawings) verified locally against the hosted database. First phase is live; phases 2 and 3 are not deployed.
 - Actual assignment start (human): TBD
 - Hard stop (start + max 6h, including planning): TBD
 - Submission reserve: final 60 min
@@ -45,7 +45,13 @@ T13: record the video, create the Drive folder, submit.
 | 2026-12-13 17:05 | Phase 2 | `npm run test:integration`, local production build, hosted database | 23 of 23 |
 | 2026-12-13 17:06 | Phase 2 | phase 1 integration tests against the live (old) deployment after migrations 002 and 003 | 14 of 14 |
 | 2026-12-13 | Phase 2 | browser as Alice, with Bob editing through the API | live update, stale-save merge, same-paragraph conflict, save as copy, comments shown, find and replace, version restore, Word round trip, Markdown import, image, table, trash, both themes, 375px without overflow. Found and fixed: Word images dropped on import, copied images tied to the original document |
-| — | Phase 2 | two real browsers side by side, printing, replying to and resolving comments by hand | not run |
+| 2026-12-13 17:39 | Phase 3 | `npm run lint`, `typecheck`, `build`, `npm test` | pass; 43 of 43 |
+| 2026-12-13 17:41 | Phase 3 | `npm run test:integration`, local production build, hosted database | 28 of 28. An earlier run was 26 of 28: editors joined the live channel before sign-in was attached. Fixed in `lib/live.ts` |
+| 2026-12-13 17:42 | Phase 3 | phase 1 integration tests against the live (old) deployment after migration 004 | 14 of 14 |
+| 2026-12-13 | Phase 3 | Alice and Bob signed in side by side (two origins in one browser) | typing in one line from both sides, named cursors, separate undo, suggestions, restore while both are open, fallback with the live connection blocked, viewer sees typing, downgrade and removal while open. Found and fixed: a downgraded person kept editing tools |
+| 2026-12-13 | Phase 3 | browser: equation, drawing, footnote, page setup | insert and re-edit; every sheet 11 in tall at 50, 100 and 150% zoom; dialogs at 375px in dark mode |
+| 2026-12-13 | Phase 3 | headless Edge print to PDF; Word export read as XML; Word re-import | 6 Letter pages with header, footer and numbers; tracked changes, footnote, page size present; footnote and drawing survive re-import. The Word file was not opened in Word |
+| — | Phase 2 | replying to and resolving comments by hand | not run |
 | — | — | screen reader, full keyboard-only pass, Safari and Firefox | not run |
 
 ## Scope cuts and blockers

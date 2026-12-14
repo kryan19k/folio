@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, messageOf } from "@/lib/api";
 import type { FolioDocument } from "@/lib/types";
@@ -9,6 +9,7 @@ import { DocumentEditor } from "./document-editor";
 export function DocumentLoader({ id }: { id: string }) {
   const [document, setDocument] = useState<FolioDocument>();
   const [error, setError] = useState("");
+  const reload = useCallback(() => api<FolioDocument>(`/api/documents/${id}`).then(setDocument, (e) => setError(messageOf(e))), [id]);
   useEffect(() => {
     let current = true;
     api<FolioDocument>(`/api/documents/${id}`).then(
@@ -27,5 +28,5 @@ export function DocumentLoader({ id }: { id: string }) {
       </div>
     </main>
   );
-  return document ? <DocumentEditor document={document} /> : <Loading />;
+  return document ? <DocumentEditor key={document.collabEpoch} document={document} reload={reload} /> : <Loading />;
 }

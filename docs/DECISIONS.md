@@ -23,3 +23,9 @@ Append actual deviations: date/time, author, decision, options considered, ratio
 - **Block merge over a CRDT:** it keeps plain JSON documents, the revision contract and serverless hosting. The cost is a prompt when two people edit one paragraph at the same moment.
 - **Polling over websockets:** one deployable service; changes take about 3 seconds to appear.
 - **Images in Postgres over object storage:** one access rule and no extra service. Revisit if documents become image-heavy.
+
+## Third phase (2026-12-13, requested by the human)
+- **Yjs over block merge:** the human asked for letter-by-letter co-editing, which lifts the "no CRDT" rule in AGENTS.md. JSON stays alongside the history, so validation, search, export and versions did not change. The same-paragraph conflict prompt is gone.
+- **Supabase Realtime over our own socket server:** nothing new to host, and access is enforced by database policies. The cost is that the browser holds its own session token.
+- **Suggestions on text only:** formatting and inserted objects are refused with a notice in suggesting mode instead of being applied silently.
+- **Measured pages over a layout engine:** quick and editable, but a long paragraph is never split across two on-screen pages.

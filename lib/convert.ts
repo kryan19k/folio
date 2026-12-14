@@ -1,7 +1,10 @@
-import { generateJSON, type JSONContent } from "@tiptap/core";
+import { generateJSON, generateText, type JSONContent } from "@tiptap/core";
 import { api, sendJson } from "./api";
-import { cleanContent, extensions } from "./editor-schema";
-import type { DocumentSummary } from "./types";
+import { drawingUrl } from "./drawing";
+import { KATEX, cleanContent, extensions } from "./editor-schema";
+import { DEFAULT_PAGE, measurePage } from "./pagination";
+import { BREAK } from "./suggestions";
+import type { DocumentSummary, PageSetup } from "./types";
 
 const PLACEHOLDER = "https://import.invalid/";
 const MAX_FILE = 10 * 1024 * 1024;
@@ -48,9 +51,10 @@ export async function importDocument(file: File): Promise<{ id: string; skipped:
     html = extension === "md" ? taskLists(await (await import("marked")).parse(text)) : text;
   }
   if (!html.trim()) throw new Error("That file is empty.");
+  const dom = new DOMParser().parseFromString(html, "text/html");
+  footnotes(dom);
   // The editor refuses embedded image data, so each picture gets a placeholder until it is uploaded.
   const pictures: string[] = [];
-  const dom = new DOMParser().parseFromString(html, "text/html");
   for (const img of dom.querySelectorAll<HTMLImageElement>('img[src^="data:image/"]')) img.setAttribute("src", `${PLACEHOLDER}${pictures.push(img.getAttribute("src")!) - 1}`);
   const content = generateJSON(dom.body.innerHTML, extensions) as JSONContent;
   const title = file.name.replace(/\.[^.]+$/, "").trim().slice(0, 120).toWellFormed() || "Imported document";
@@ -68,6 +72,22 @@ export async function importDocument(file: File): Promise<{ id: string; skipped:
   }
   await sendJson(`/api/documents/${created.id}`, "PATCH", { expectedRevision: created.revision, content: cleanContent(content) });
   return { id: created.id, skipped };
+}
+
+/** Turns the numbered links and the list that Word files arrive with into real footnotes. */
+function footnotes(dom: Document) {
+  for (const link of dom.querySelectorAll<HTMLAnchorElement>('sup > a[href^="#footnote-"], sup > a[href^="#endnote-"]')) {
+    const note = dom.getElementById(link.getAttribute("href")!.slice(1));
+    if (!note) continue;
+    note.querySelectorAll('a[href^="#footnote-ref"], a[href^="#endnote-ref"]').forEach((back) => back.remove());
+    const mark = dom.createElement("sup");
+    mark.dataset.footnote = "";
+    mark.dataset.note = note.textContent.trim().slice(0, 2000).toWellFormed();
+    link.parentElement!.replaceWith(mark);
+    const list = note.parentElement;
+    note.remove();
+    if (list && !list.children.length) list.remove();
+  }
 }
 
 /** Rewrites Markdown "- [x]" output into the editor's checklist markup. */
@@ -97,33 +117,84 @@ export function download(name: string, data: Blob) {
 }
 
 const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-const EXPORT_CSS = "body{max-width:760px;margin:3rem auto;padding:0 1rem;font:16px/1.6 system-ui,sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem .6rem;text-align:left}img{max-width:100%}blockquote{border-left:3px solid #4f46e5;margin-left:0;padding-left:1rem}ul[data-type=taskList]{list-style:none;padding-left:0}ul[data-type=taskList] li{display:flex;gap:.5rem}";
-export function exportHtml(title: string, body: string) {
+const EXPORT_CSS = "body{max-width:760px;margin:3rem auto;padding:0 1rem;font:16px/1.6 system-ui,sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem .6rem;text-align:left}img{max-width:100%}ins{color:#157347}del{color:#b91c1c}[data-page-break]{break-after:page}blockquote{border-left:3px solid #4f46e5;margin-left:0;padding-left:1rem}ul[data-type=taskList]{list-style:none;padding-left:0}ul[data-type=taskList] li{display:flex;gap:.5rem}";
+/** The text as it would read with every suggestion accepted. */
+export function exportText(doc: JSONContent) {
+  const notes: string[] = [];
+  const accepted = (n: JSONContent): JSONContent => ({ ...n, ...(n.text && { text: n.text.replaceAll(BREAK, "\n") }), ...(n.content && { content: n.content.filter((c) => !c.marks?.some((m) => m.type === "deletion")).map(accepted) }) });
+  const text = generateText(accepted(doc), extensions, { blockSeparator: "\n", textSerializers: {
+    footnote: ({ node }) => `[${notes.push(node.attrs.note)}]`, inlineMath: ({ node }) => node.attrs.latex, blockMath: ({ node }) => node.attrs.latex,
+  } });
+  return new Blob([text, ...notes.map((note, i) => `${i ? "" : "\n"}\n[${i + 1}] ${note}`)], { type: "text/plain" });
+}
+
+export async function exportHtml(title: string, source: string) {
+  const dom = new DOMParser().parseFromString(source, "text/html");
+  const katex = (await import("katex")).default;
+  for (const el of dom.querySelectorAll<HTMLElement>("[data-latex]")) {
+    // MathML needs no extra fonts or styles in the downloaded page.
+    const math = new DOMParser().parseFromString(katex.renderToString(el.dataset.latex!, { ...KATEX, output: "mathml", displayMode: el.dataset.type === "block-math" }), "text/html");
+    el.replaceChildren(...math.body.childNodes);
+  }
+  const marks = [...dom.querySelectorAll<HTMLElement>("sup[data-footnote]")];
+  const list = dom.createElement("ol");
+  marks.forEach((mark, i) => {
+    mark.append(Object.assign(dom.createElement("a"), { href: `#note-${i + 1}`, textContent: String(i + 1) }));
+    list.append(Object.assign(dom.createElement("li"), { id: `note-${i + 1}`, textContent: mark.dataset.note ?? "" }));
+    delete mark.dataset.note;
+  });
+  if (marks.length) dom.body.append(dom.createElement("hr"), list);
+  const body = dom.body.innerHTML.replaceAll(BREAK, "<br>");
   return new Blob([`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${EXPORT_CSS}</style></head><body>${body}</body></html>`], { type: "text/html" });
 }
 
-export async function exportDocx(title: string, doc: JSONContent): Promise<Blob> {
+/** Draws any picture, including a drawing's SVG, to PNG at up to 1600 px. */
+async function toPng(src: string) {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = src;
+  await img.decode();
+  const canvas = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight });
+  canvas.getContext("2d")!.drawImage(img, 0, 0);
+  const png = await new Promise<Blob>((ok, no) => canvas.toBlob((b) => b ? ok(b) : no(), "image/png"));
+  return { data: await png.arrayBuffer(), width: canvas.width, height: canvas.height };
+}
+
+export async function exportDocx(title: string, doc: JSONContent, page: PageSetup | null = null): Promise<Blob> {
   const d = await import("docx");
   const HEADINGS = [d.HeadingLevel.HEADING_1, d.HeadingLevel.HEADING_2, d.HeadingLevel.HEADING_3];
   const ALIGN = { left: d.AlignmentType.LEFT, center: d.AlignmentType.CENTER, right: d.AlignmentType.RIGHT, justify: d.AlignmentType.JUSTIFIED };
   const hex = (color?: string | null) => /^#[0-9a-f]{6}$/i.test(color ?? "") ? color!.slice(1) : undefined;
-  let lists = 0;
+  let lists = 0, changes = 0;
+  const footnotes: Record<string, { children: InstanceType<typeof d.Paragraph>[] }> = {};
 
-  type Run = InstanceType<typeof d.TextRun> | InstanceType<typeof d.ExternalHyperlink>;
-  const runs = (nodes: JSONContent[] = []): Run[] => nodes.map((n) => {
+  type Run = InstanceType<typeof d.TextRun> | InstanceType<typeof d.ExternalHyperlink | typeof d.InsertedTextRun | typeof d.DeletedTextRun | typeof d.FootnoteReferenceRun>;
+  const runs = (nodes: JSONContent[] = []): Run[] => nodes.flatMap((n): Run | Run[] => {
     if (n.type === "hardBreak") return new d.TextRun({ break: 1 });
+    if (n.type === "inlineMath") return new d.TextRun({ text: n.attrs?.latex ?? "", font: "Cambria Math", italics: true });
+    if (n.type === "footnote") {
+      const id = Object.keys(footnotes).length + 1;
+      footnotes[id] = { children: [new d.Paragraph(n.attrs?.note ?? "")] };
+      return new d.FootnoteReferenceRun(id);
+    }
     const marks = new Map(n.marks?.map((m) => [m.type, m.attrs ?? {}]));
     const style = marks.get("textStyle");
     const px = /^([\d.]+)px$/.exec(style?.fontSize ?? "")?.[1];
     const highlight = marks.has("highlight") ? hex(marks.get("highlight")?.color) ?? "FDE68A" : undefined;
     const link = marks.get("link")?.href as string | undefined;
-    const run = new d.TextRun({
-      text: n.text ?? "", bold: marks.has("bold"), italics: marks.has("italic"), strike: marks.has("strike"),
+    const look = {
+      bold: marks.has("bold"), italics: marks.has("italic"), strike: marks.has("strike"),
       underline: marks.has("underline") || link ? {} : undefined, subScript: marks.has("subscript"), superScript: marks.has("superscript"),
       color: link ? "4338CA" : hex(style?.color), size: px ? Math.round(Number(px) * 1.5) : undefined,
       font: marks.has("code") ? "Consolas" : style?.fontFamily?.split(",")[0].replace(/["']/g, "").trim() || undefined,
       shading: highlight ? { type: d.ShadingType.CLEAR, fill: highlight, color: "auto" } : undefined,
+    };
+    const change = marks.get("insertion") ?? marks.get("deletion");
+    if (change) return n.text!.split(BREAK).map((text, i) => {
+      const options = { ...look, text, break: i ? 1 : undefined, id: ++changes, author: change.name ?? "Someone", date: change.at ?? new Date().toISOString() };
+      return marks.has("deletion") ? new d.DeletedTextRun(options) : new d.InsertedTextRun(options);
     });
+    const run = new d.TextRun({ ...look, text: n.text ?? "" });
     return link ? new d.ExternalHyperlink({ link, children: [run] }) : run;
   });
 
@@ -139,12 +210,9 @@ export async function exportDocx(title: string, doc: JSONContent): Promise<Blob>
   });
   const image = async (n: JSONContent): Promise<Block[]> => {
     try {
-      const bitmap = await createImageBitmap(await (await fetch(n.attrs!.src)).blob());
-      const canvas = Object.assign(document.createElement("canvas"), { width: bitmap.width, height: bitmap.height });
-      canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
-      const png = await new Promise<Blob>((ok, no) => canvas.toBlob((b) => b ? ok(b) : no(), "image/png"));
-      const width = Math.min(600, n.attrs?.width ?? bitmap.width);
-      return [new d.Paragraph({ children: [new d.ImageRun({ type: "png", data: await png.arrayBuffer(), transformation: { width, height: width * bitmap.height / bitmap.width } })] })];
+      const png = await toPng(n.type === "drawing" ? drawingUrl(n.attrs?.shapes) : n.attrs!.src);
+      const width = Math.min(600, n.attrs?.width ?? png.width);
+      return [new d.Paragraph({ children: [new d.ImageRun({ type: "png", data: png.data, transformation: { width, height: width * png.height / png.width } })] })];
     } catch { return [new d.Paragraph(`[Image: ${n.attrs?.alt || n.attrs?.src}]`)]; }
   };
   const blocks = async (nodes: JSONContent[] = [], level = 0, o: Options = {}): Promise<Block[]> => {
@@ -152,9 +220,11 @@ export async function exportDocx(title: string, doc: JSONContent): Promise<Blob>
     for (const n of nodes) {
       if (n.type === "paragraph" || n.type === "heading") out.push(paragraph(n, o));
       else if (n.type === "blockquote") out.push(...await blocks(n.content, level, { quote: true }));
-      else if (n.type === "codeBlock") for (const line of (n.content?.[0]?.text ?? "").split("\n")) out.push(new d.Paragraph({ children: [new d.TextRun({ text: line, font: "Consolas" })] }));
+      else if (n.type === "codeBlock") for (const line of (n.content ?? []).filter((t) => !t.marks?.some((m) => m.type === "deletion")).map((t) => t.text).join("").split(/\n|\u2028/)) out.push(new d.Paragraph({ children: [new d.TextRun({ text: line, font: "Consolas" })] }));
       else if (n.type === "horizontalRule") out.push(new d.Paragraph({ border: { bottom: { style: d.BorderStyle.SINGLE, size: 6, color: "CCCCCC", space: 1 } } }));
-      else if (n.type === "image") out.push(...await image(n));
+      else if (n.type === "pageBreak") out.push(new d.Paragraph({ children: [new d.PageBreak()] }));
+      else if (n.type === "blockMath") out.push(new d.Paragraph({ alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ text: n.attrs?.latex ?? "", font: "Cambria Math", italics: true })] }));
+      else if (n.type === "image" || n.type === "drawing") out.push(...await image(n));
       else if (n.type === "bulletList" || n.type === "orderedList" || n.type === "taskList") {
         const instance = ++lists;
         for (const item of n.content ?? []) {
@@ -183,9 +253,21 @@ export async function exportDocx(title: string, doc: JSONContent): Promise<Blob>
     level: i, format: ordered ? [d.LevelFormat.DECIMAL, d.LevelFormat.LOWER_LETTER, d.LevelFormat.LOWER_ROMAN][i % 3] : d.LevelFormat.BULLET,
     text: ordered ? `%${i + 1}.` : "•", alignment: d.AlignmentType.LEFT, style: { paragraph: { indent: { left: 480 * (i + 1), hanging: 280 } } },
   }));
+  const setup = page ?? { ...DEFAULT_PAGE, numbers: false }, size = measurePage(setup), twips = (px: number) => px * 15;
+  const line = (text: string, number?: boolean) => new d.Paragraph({ tabStops: [{ type: d.TabStopType.RIGHT, position: twips(size.width - size.left - size.right) }], children: [new d.TextRun({ children: [text, ...(number ? ["\t", d.PageNumber.CURRENT] : [])] })] });
+  const children = await blocks(doc.content); // also collects the footnotes
   return d.Packer.toBlob(new d.Document({
-    title, creator: "Folio", styles: { default: { document: { run: { font: "Calibri", size: 24 } } } },
+    title, footnotes, creator: "Folio", styles: { default: { document: { run: { font: "Calibri", size: 24 } } } },
     numbering: { config: [{ reference: "bullets", levels: levels(false) }, { reference: "numbers", levels: levels(true) }] },
-    sections: [{ children: await blocks(doc.content) }],
+    sections: [{
+      children,
+      properties: { page: {
+        // The library swaps the sides itself for landscape.
+        size: { width: twips(Math.min(size.width, size.height)), height: twips(Math.max(size.width, size.height)), orientation: setup.landscape ? d.PageOrientation.LANDSCAPE : d.PageOrientation.PORTRAIT },
+        margin: { top: twips(size.top), right: twips(size.right), bottom: twips(size.bottom), left: twips(size.left) },
+      } },
+      ...(setup.header && { headers: { default: new d.Header({ children: [line(setup.header)] }) } }),
+      ...((setup.footer || setup.numbers) && { footers: { default: new d.Footer({ children: [line(setup.footer, setup.numbers)] }) } }),
+    }],
   }));
 }

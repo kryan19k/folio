@@ -22,12 +22,12 @@ Demo accounts (intentionally public, no private data): alice@example.com, bob@ex
 - Optional engineering handoff files: PLAN.md, AGENTS.md, progress.md, docs/
 
 ## Working / partial / next
-Working: rich text editing with tables and images, autosave with offline retry, viewer and editor sharing, merging of simultaneous edits, comments, version history, trash, Word/Markdown/HTML/text import, Word/HTML/text export, light and dark themes, access control in both the API and the database.
-Partial or incomplete: walkthrough video pending. Edits from others arrive about every 3 seconds, not per keystroke. README.md lists what is left out.
-With another 2–4 hours: suggestion mode, then a screen-reader and cross-browser pass.
+Working: rich text editing with tables and images, autosave with offline retry, viewer and editor sharing, live co-editing with cursors, suggestions, comments, version history, trash, Word/Markdown/HTML/text import, Word/HTML/text export, footnotes, equations, drawings, page layout with headers and footers, light and dark themes, access control in both the API and the database.
+Partial or incomplete: walkthrough video pending. README.md lists what is left out and the limits of each feature.
+With another 2–4 hours: a screen-reader and cross-browser pass, then suggestions for formatting.
 
 ## Quality evidence
-`npm test` 38 of 38, `npm run test:integration` 23 of 23 against the hosted database, lint, typecheck and build pass. Known limitations: shared public demo accounts; no screen-reader or cross-browser pass. Time spent: TBD.
+`npm test` 43 of 43, `npm run test:integration` 28 of 28 against the hosted database, lint, typecheck and build pass. Known limitations: shared public demo accounts; no screen-reader or cross-browser pass. Time spent: TBD.
 
 ## Delivery checklist
 - [ ] No secrets, node_modules, build caches or private content in archive.

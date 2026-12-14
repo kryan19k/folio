@@ -12,8 +12,9 @@ export function Logo({ size = 34 }: { size?: number }) {
 }
 
 const HUES = ["#4338ca", "#0f766e", "#b45309", "#be185d", "#1d4ed8", "#7e22ce"];
+export const avatarColor = (name: string) => HUES[[...name].reduce((n, c) => n + c.codePointAt(0)!, 0) % HUES.length];
 export function Avatar({ name, size = 34 }: { name: string; size?: number }) {
-  const hue = HUES[[...name].reduce((n, c) => n + c.codePointAt(0)!, 0) % HUES.length];
+  const hue = avatarColor(name);
   return <span title={name} role="img" aria-label={name} className="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white" style={{ width: size, height: size, fontSize: size * 0.42, background: hue }}>{name[0]?.toUpperCase()}</span>;
 }
 

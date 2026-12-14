@@ -1,8 +1,8 @@
 import "server-only";
-import type { Comment, Live } from "@/lib/types";
+import type { Comment, Live, PageSetup, Role } from "@/lib/types";
 import { idSchema } from "@/lib/validation";
 import { requireActor } from "./auth";
-import { requireAccess } from "./documents";
+import { accessOf, requireAccess } from "./documents";
 import { ApiError } from "./http";
 
 const COLUMNS = "id, parent_id, author_id, body, quote, position, resolved_at, created_at, author:profiles(display_name)";
@@ -48,10 +48,11 @@ export async function changeComment(documentId: string, commentId: string, chang
 
 /** Heartbeat from an open editor: records who is here and reports what changed. */
 export async function heartbeat(documentId: string): Promise<Live> {
-  const { db } = await requireActor();
+  const { db, person } = await requireActor();
   if (!idSchema.safeParse(documentId).success) throw new ApiError(404, "not_found", "Document not found.");
   const [document, , present, comments] = await Promise.all([
-    db.from("documents").select("revision").eq("id", documentId).maybeSingle(),
+    db.from("documents").select("owner_id, revision, collab_epoch, live_key, page, document_shares(user_id, role)").eq("id", documentId).maybeSingle()
+      .overrideTypes<{ owner_id: string; document_shares: { user_id: string; role: Role }[]; revision: number; collab_epoch: number; live_key: string; page: PageSetup | null }, { merge: false }>(),
     db.from("document_presence").upsert({ document_id: documentId, seen_at: new Date().toISOString() }, { onConflict: "document_id,user_id" }),
     db.from("document_presence").select("user_id, profiles(display_name)").eq("document_id", documentId)
       .gt("seen_at", new Date(Date.now() - 20_000).toISOString()).overrideTypes<{ user_id: string; profiles: { display_name: string } }[], { merge: false }>(),
@@ -62,7 +63,7 @@ export async function heartbeat(documentId: string): Promise<Live> {
   if (present.error) throw present.error;
   if (comments.error) throw comments.error;
   return {
-    revision: document.data.revision,
+    access: accessOf(document.data, person.id), revision: document.data.revision, epoch: document.data.collab_epoch, liveKey: document.data.live_key, page: document.data.page,
     people: present.data.map((p) => ({ id: p.user_id, name: p.profiles.display_name })),
     comments: `${comments.data.length}:${comments.data.map((c) => `${c.created_at}${c.resolved_at ?? ""}`).sort().at(-1) ?? ""}:${comments.data.filter((c) => c.resolved_at).length}`,
   };

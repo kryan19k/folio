@@ -43,7 +43,7 @@ select option { background: var(--color-raised); color: var(--color-ink); }
 @utility dialog { @apply fixed top-1/2 left-1/2 z-50 max-h-[88dvh] w-[calc(100%-2rem)] -translate-1/2 overflow-y-auto rounded-2xl border border-line bg-raised p-6 text-ink shadow-2xl; }
 
 /* Document typography */
-.folio-editor { min-height: 60vh; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.folio-editor { position: relative; counter-reset: footnote; min-height: 60vh; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
 .folio-editor.folio-preview { min-height: 0; }
 .folio-editor:focus-visible { outline: none; }
 .folio-editor > * + * { margin-top: 0.7em; }
@@ -80,6 +80,25 @@ select option { background: var(--color-raised); color: var(--color-ink); }
 .folio-editor .ProseMirror-selectednode:not([data-resize-container]), .folio-editor .ProseMirror-selectednode[data-resize-container] img { outline: 2px solid var(--color-accent); }
 .folio-editor [data-resize-handle] { width: 10px; height: 10px; background: var(--color-accent); border: 2px solid var(--color-paper); border-radius: 50%; z-index: 2; }
 .folio-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-muted); float: left; height: 0; pointer-events: none; }
+.folio-editor sup[data-footnote] { counter-increment: footnote; cursor: pointer; color: var(--color-accent); font-weight: 600; padding-inline: 0.1em; }
+.folio-editor sup[data-footnote]::after { content: counter(footnote); }
+.folio-editor [data-page-break] { display: flex; align-items: center; gap: 0.75rem; color: var(--color-muted); font-size: 0.75rem; }
+.folio-editor [data-page-break]::before, .folio-editor [data-page-break]::after { content: ""; flex: 1; border-top: 1px dashed var(--color-muted); }
+.folio-editor img[data-shapes] { display: block; }
+.folio-editor .tiptap-mathematics-render--editable { cursor: pointer; border-radius: 0.3rem; }
+.folio-editor .tiptap-mathematics-render--editable:hover { background: var(--color-hover); }
+.folio-editor [data-type="block-math"] { overflow-x: auto; overflow-y: hidden; padding-block: 0.3rem; text-align: center; }
+.folio-editor ins { color: var(--color-good); text-decoration: underline; text-underline-offset: 2px; }
+.folio-editor del[data-author] { color: var(--color-bad); text-decoration: line-through 2px; }
+.folio-break { opacity: 0.6; }
+.collaboration-carets__caret { border-left: 2px solid; margin-left: -1px; margin-right: -1px; pointer-events: none; position: relative; word-break: normal; }
+.collaboration-carets__label { position: absolute; bottom: 100%; left: -2px; padding: 0.1rem 0.35rem; border-radius: 0.3rem 0.3rem 0.3rem 0; color: white; font: 600 11px/1.3 var(--font-sans); white-space: nowrap; user-select: none; }
+.folio-sheet .folio-editor { min-height: 0; }
+.folio-editor > .folio-page-gap, .folio-editor .folio-page-gap { margin: 0; user-select: none; }
+.folio-editor li + .folio-page-gap + li { margin-top: 0.25em; }
+.folio-sheet-break { position: absolute; }
+.folio-sheet-gap { margin-inline: -1px; background: var(--color-canvas); border-block: 1px solid var(--color-line); }
+.folio-sheet-edge { display: flex; align-items: center; justify-content: space-between; gap: 1rem; overflow: hidden; color: var(--color-muted); font: 400 13px/1.4 var(--font-sans); }
 .folio-find { background: #fde68a; color: #15152b; }
 .folio-find-active { background: #fb923c; }
 .folio-comment { background: color-mix(in srgb, var(--color-accent) 18%, transparent); border-bottom: 2px solid var(--color-accent); cursor: pointer; }
@@ -91,6 +110,9 @@ select option { background: var(--color-raised); color: var(--color-ink); }
   body { background: white; }
   .no-print { display: none !important; }
   .print-flow { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; max-width: none !important; zoom: 1 !important; }
+  .folio-page-gap, .collaboration-carets__caret { display: none !important; }
+  .folio-sheet { width: auto !important; border: 0 !important; margin: 0 !important; box-shadow: none !important; }
+  .folio-editor [data-page-break] { visibility: hidden; height: 0; break-after: page; }
   .folio-comment, .folio-find { background: none; border: 0; }
   .folio-editor :is(img, tr, blockquote) { break-inside: avoid; }
   .folio-editor :is(h1, h2, h3) { break-after: avoid; }

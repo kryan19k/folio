@@ -1,107 +1,116 @@
-import type { Editor, JSONContent } from "@tiptap/react";
-import type { Node } from "@tiptap/pm/model";
+import type { Editor } from "@tiptap/react";
+import * as Y from "yjs";
 import { RequestError, api, messageOf, sendJson } from "@/lib/api";
 import { Autosave, type SaveState } from "@/lib/autosave";
-import { cleanContent, schema } from "@/lib/editor-schema";
-import { mergeDocuments } from "@/lib/merge";
+import { SERVER, fromBase64, openHistory, readContent, toBase64 } from "@/lib/collab";
+import { LiveChannel } from "@/lib/live";
 import type { DocumentSummary, FolioDocument } from "@/lib/types";
+import { MAX_COLLAB_STATE } from "@/lib/validation";
 
-// Same schema on both sides, so equal blocks always serialize identically.
-const normalize = (content: JSONContent): JSONContent => schema.nodeFromJSON(cleanContent(content)).toJSON();
+type Events = {
+  onState: (state: SaveState, message?: string) => void;
+  onTitle: (title: string) => void;
+  onSaved: (change: Partial<DocumentSummary>) => void;
+};
+type Signals = {
+  /** Someone changed sharing, comments or page setup. */
+  onCheck: () => void;
+  /** The stored history was replaced, for example by a restore, so this session cannot continue. */
+  onReplaced: () => void;
+};
 
-/** Replaces only what differs, so the reader's cursor and scroll position survive. */
-function applyContent(editor: Editor, content: JSONContent) {
-  const next = editor.schema.nodeFromJSON(content), { doc, tr } = editor.state;
-  const start = doc.content.findDiffStart(next.content);
-  if (start === null) return;
-  let { a, b } = doc.content.findDiffEnd(next.content)!;
-  const overlap = start - Math.min(a, b);
-  if (overlap > 0) { a += overlap; b += overlap; }
-  editor.view.dispatch(tr.replace(start, a, next.slice(start, b)).setMeta("addToHistory", false).setMeta("remote", true));
-}
-
-type Events = { onState: (state: SaveState, message?: string) => void; onTitle: (title: string) => void; onSaved: (change: Partial<DocumentSummary>) => void };
-
-/** One open document: what the server last had, what the user has now, and how the two meet. */
+/** One open document: its shared history, the live channel, and saving. */
 export class DocumentSession {
-  private readonly documentId: string;
   readonly path: string;
   readonly autosave: Autosave<null>;
+  readonly ydoc: Y.Doc;
+  readonly live: LiveChannel;
   editor: Editor | null = null;
   title: string;
-  private node: Node;
-  private base: { title: string; content: JSONContent };
+  /** While on, edits made here become suggestions. */
+  suggesting = false;
+  private signals?: Signals;
+  private baseTitle: string;
+  private readonly documentId: string;
+  private readonly epoch: number;
 
-  constructor(document: FolioDocument, private events: Events) {
+  constructor(document: FolioDocument, private canEdit: boolean, private events: Events) {
     this.documentId = document.id;
     this.path = `/api/documents/${document.id}`;
-    this.title = document.title;
-    this.base = { title: document.title, content: normalize(document.content) };
-    this.node = schema.nodeFromJSON(this.base.content);
+    this.title = this.baseTitle = document.title;
+    this.epoch = document.collabEpoch;
+    this.ydoc = openHistory(document.content, document.collabState);
+    this.live = new LiveChannel(this.ydoc, this.epoch, () => this.canEdit, () => this.signals?.onCheck());
     this.autosave = new Autosave<null>({ revision: document.revision, onState: events.onState, save: (_, revision) => this.save(revision) });
+    this.ydoc.on("update", (_update: Uint8Array, origin: unknown) => {
+      if (origin !== SERVER && origin !== this.live && this.canEdit) this.autosave.change(null);
+    });
   }
 
-  get initialContent() { return this.base.content; }
-  get content() { return normalize(this.node.toJSON()); }
-
+  get content() { return readContent(this.ydoc); }
   attach(editor: Editor | null) { this.editor = editor; }
+  listen(signals: Signals) { this.signals = signals; }
+  setMode(canEdit: boolean, suggesting: boolean) { this.canEdit = canEdit; this.suggesting = canEdit && suggesting; }
   setTitle(title: string) { this.title = title; this.autosave.change(null); }
-  edited(node: Node, remote: boolean) { this.node = node; if (!remote) this.autosave.change(null); }
 
   /** Pictures pasted from another document are stored again here, so they outlive it and are visible to everyone with access. */
   private async adoptImages() {
+    const { editor } = this;
+    if (!editor || editor.isDestroyed) return;
     const foreign = new Set<string>();
-    this.node.descendants((n) => { const src = n.attrs.src; if (typeof src === "string" && src.startsWith("/api/documents/") && !src.startsWith(this.path)) foreign.add(src); });
+    editor.state.doc.descendants((n) => { const { src } = n.attrs; if (typeof src === "string" && src.startsWith("/api/documents/") && !src.startsWith(this.path)) foreign.add(src); });
     for (const src of foreign) {
       try {
         const { uploadImage } = await import("@/lib/convert");
         const response = await fetch(src);
         if (!response.ok) continue;
         const own = await uploadImage(this.documentId, await response.blob());
-        if (!this.editor || this.editor.isDestroyed) return;
-        const { tr, doc } = this.editor.state;
+        if (editor.isDestroyed) return;
+        const { tr, doc } = editor.state;
         doc.descendants((n, pos) => { if (n.attrs.src === src) tr.setNodeAttribute(pos, "src", own); });
-        this.editor.view.dispatch(tr.setMeta("addToHistory", false).setMeta("remote", true));
+        editor.view.dispatch(tr.setMeta("direct", true));
       } catch { /* the original address keeps working; the next save tries again */ }
     }
   }
 
   private async save(expectedRevision: number) {
     await this.adoptImages();
-    const sent = { title: this.title, content: this.content };
+    const { title } = this;
+    const state = toBase64(Y.encodeStateAsUpdate(this.ydoc));
+    // A history too long to store is dropped: the text is kept and a fresh history starts.
+    const compact = state.length > MAX_COLLAB_STATE;
     try {
-      const saved = await sendJson<DocumentSummary>(this.path, "PATCH", { ...sent, expectedRevision });
-      this.base = sent;
+      const saved = await sendJson<DocumentSummary>(this.path, "PATCH", { title, content: this.content, expectedRevision, ...(!compact && { collabState: state }) });
+      this.baseTitle = title;
       this.events.onSaved({ title: saved.title, updatedAt: saved.updatedAt, updatedByName: saved.updatedByName });
+      if (compact) this.signals?.onReplaced();
       return { ok: true as const, revision: saved.revision };
     } catch (e) {
       if (!(e instanceof RequestError && e.status === 409)) return { ok: false as const, conflict: false, message: messageOf(e) };
       const latest = await api<FolioDocument>(this.path);
-      return this.adopt(latest) ? { ok: false as const, rebased: latest.revision } : { ok: false as const, conflict: true, message: messageOf(e) };
+      if (latest.collabEpoch !== this.epoch) return { ok: false as const, conflict: true, message: "This document was replaced while you were editing, for example by restoring a version." };
+      this.adopt(latest);
+      return { ok: false as const, rebased: latest.revision };
     }
   }
 
-  /** Folds a newer server copy into the draft. False means both sides changed the same block. */
   private adopt(latest: FolioDocument) {
-    const theirs = normalize(latest.content);
-    const merged = mergeDocuments(this.base.content, this.content, theirs);
-    if (!merged) return false;
-    if (this.title === this.base.title) { this.title = latest.title; this.events.onTitle(latest.title); }
-    if (this.editor && !this.editor.isDestroyed) { applyContent(this.editor, merged); this.node = this.editor.state.doc; }
-    else this.node = schema.nodeFromJSON(merged);
-    this.base = { title: latest.title, content: theirs };
-    return true;
+    if (latest.collabState) Y.applyUpdate(this.ydoc, fromBase64(latest.collabState), SERVER);
+    if (this.title === this.baseTitle && latest.title !== this.title) { this.title = latest.title; this.events.onTitle(latest.title); }
+    this.baseTitle = latest.title;
   }
 
-  /** Brings in someone else's saved changes. Returns the fetched document, or null if a save is handling it. */
-  async pull(): Promise<{ latest: FolioDocument; merged: boolean } | null> {
+  /** Brings in what others saved: titles, and any text the live channel missed. */
+  async pull() {
     const latest = await api<FolioDocument>(this.path);
-    if (this.autosave.saving || latest.revision <= this.autosave.revision) return null;
-    const merged = this.adopt(latest);
-    if (merged) {
-      this.autosave.rebase(latest.revision);
-      this.events.onSaved({ title: latest.title, updatedAt: latest.updatedAt, updatedByName: latest.updatedByName });
+    if (this.autosave.saving || latest.revision <= this.autosave.revision) return;
+    if (latest.collabEpoch !== this.epoch) {
+      if (this.autosave.dirty) void this.autosave.flush(); // the save explains the conflict
+      else this.signals?.onReplaced();
+      return;
     }
-    return { latest, merged };
+    this.adopt(latest);
+    this.autosave.rebase(latest.revision);
+    this.events.onSaved({ title: latest.title, updatedAt: latest.updatedAt, updatedByName: latest.updatedByName });
   }
 }

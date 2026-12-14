@@ -11,12 +11,13 @@ Found by running the code, and corrected by the agent:
 - The first seed script failed on a SQL type mismatch. It ran in a transaction, so nothing was left half-written.
 - The plan's service-role seed was replaced with SQL, removing a powerful key from the setup.
 - Phase 2, browser check: pictures in Word files vanished on import, and copied documents kept pointing at the original's images. Both fixed and retested.
+- Phase 3, two sessions side by side: an open editor kept its tools after being switched to view-only (the server refused the saves). The live check now returns the role. A test also caught editors joining the live channel before their sign-in was attached.
 - The human reviewed the first version, judged it too basic, and directed the new design, themes and wider feature set.
 
 [Human: add your own example of something you changed or rejected.]
 
 ## Verification and judgment
-Agent-run: lint, typecheck, build, 38 unit tests, 23 integration tests including direct row-level-security probes, and browser checks. Results and gaps are in progress.md.
+Agent-run: lint, typecheck, build, 43 unit tests, 28 integration tests including direct row-level-security and live-channel probes, and browser checks. Results and gaps are in progress.md.
 
 Human-run: [add what you checked yourself].
 
@@ -26,5 +27,6 @@ Human-run: [add what you checked yourself].
 | Planning | ChatGPT | architecture | timebox, contracts and handoff pack | proposed baseline; human review pending | implementation not tested |
 | 2026-12-13 | Claude Code, Opus 5.5 | T00-T11 | full implementation | accepted after tests; corrections above | progress.md |
 | 2026-12-13 | Claude Code, Opus 5.5 | Phase 2 | redesign, themes, collaboration, file formats | accepted after tests; corrections above | progress.md |
+| 2026-12-13 | Claude Code, Opus 5.5 | Phase 3 | live co-editing, suggestions, footnotes, page layout, equations, drawings | accepted after tests; corrections above | progress.md |
 
 AI is an accelerator, not the authority on correctness. Keep final note concise and grounded in observed work. No fabricated personal review claims.

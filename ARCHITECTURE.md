@@ -25,6 +25,19 @@ Migrations `002_workspace.sql` and `003_images.sql`. Every rule below is enforce
 
 `PATCH /api/documents/:id` now returns the summary without content. New routes: `live`, `state`, `duplicate`, `images`, `versions`, `comments`, and `PATCH shares/:userId`.
 
+## Third phase: live co-editing, suggestions, page layout
+Migration `004_collaboration.sql`. This replaces `lib/merge.ts` and the first two points on simultaneous edits and near-live updates above.
+- **Shared history:** each document has a Yjs history (`collab_state`) saved together with the JSON content. The JSON stays the source for search, export, versions and validation. The history is never trusted on its own: the server validates the JSON on every save.
+- **Two paths, one merge:** keystrokes and cursors go between browsers over a private Supabase Realtime channel (`lib/live.ts`). Saves and the 3-second check still go through the API. A save that loses the revision check fetches the newer history, merges and retries. If the channel is blocked, the second path alone keeps everyone in step.
+- **Epoch:** when content is replaced without its history (version restore, or a direct API write), the trigger clears the history and raises `collab_epoch`. Open editors then reload instead of merging two unrelated histories.
+- **Channel access:** policies on `realtime.messages` let members listen and only owners and editors send. The channel name contains `live_key`, a secret that changes when someone loses access, changes role, or the document is trashed. Realtime checks policies when joining, so a removed person could keep hearing the old channel until the others move: at once for changes made in the Share panel, otherwise within about 3 seconds.
+- **Browser token:** `GET /api/realtime` hands the signed-in user their own short-lived session token, because the channel connects straight to Supabase. This is the one exception to "the browser only talks to this app".
+- **Trust limit:** cursor names come from the sender's browser, so an editor could show a false name. Suggestion authors have the same limit. Saved revisions record the verified user.
+- **Roles while open:** the 3-second check returns the current role, so an open editor turns read-only when access is reduced or removed.
+- **Suggestions** are insertion and deletion marks on text (`lib/suggestions.ts`). A suggested new line is a marked line-separator character that becomes a real paragraph when accepted.
+- **Pages:** `documents.page` holds the setup, or null for pageless. `lib/pagination.ts` measures blocks and adds spacers as decorations, so automatic page breaks never enter the content. Manual breaks do. Printing uses CSS `@page` rules.
+- **Equations** are stored as LaTeX and rendered by KaTeX. **Drawings** are stored as a validated list of shapes, never as SVG markup.
+
 # Original design
 ## Decision summary
 Next.js monolith (App Router, TS), Tiptap JSON, Supabase Postgres + Auth, Vercel. Single deployable service; no WebSocket or background worker. Server route handlers and shared server-only DAL, DB RLS, optimistic concurrency. Viewer sharing is sufficient for P0; editing by multiple users is deferred. Database survives deploys and refreshes. Auth uses seeded password accounts to avoid email setup. All reviewers use demo data only. Verify free access/quotas and deployment terms before committing.

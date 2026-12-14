@@ -4,7 +4,7 @@ import { useEditorState, type Editor } from "@tiptap/react";
 import { DropdownMenu, Popover } from "radix-ui";
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, Check, ChevronDown, Code, Highlighter, ImageIcon, IndentDecrease, IndentIncrease, Italic, Link2,
-  List, ListChecks, ListOrdered, MessageSquarePlus, Minus, Quote, Redo2, RemoveFormatting, SquareCode, Strikethrough, Subscript, Superscript, Table2, Type, Underline, Undo2, type LucideIcon,
+  List, ListChecks, ListOrdered, MessageSquarePlus, Minus, PenTool, Plus, Quote, Radical, SeparatorHorizontal, Redo2, RemoveFormatting, SquareCode, Strikethrough, Subscript, NotebookPen, Superscript, Table2, Type, Underline, Undo2, type LucideIcon,
 } from "lucide-react";
 import { LINE_HEIGHTS, MAX_INDENT } from "@/lib/editor-schema";
 
@@ -110,7 +110,7 @@ function TableMenu({ editor, inTable }: { editor: Editor; inTable: boolean }) {
   );
 }
 
-export function Toolbar({ editor, onImage, onComment, linkOpen, setLinkOpen }: { editor: Editor; onImage: (file: File) => void; onComment: () => void; linkOpen: boolean; setLinkOpen: (open: boolean) => void }) {
+export function Toolbar({ editor, onImage, onComment, onInsert, linkOpen, setLinkOpen }: { editor: Editor; onInsert: (what: "footnote" | "equation" | "drawing") => void; onImage: (file: File) => void; onComment: () => void; linkOpen: boolean; setLinkOpen: (open: boolean) => void }) {
   const file = useRef<HTMLInputElement>(null);
   const s = useEditorState({
     editor,
@@ -136,7 +136,11 @@ export function Toolbar({ editor, onImage, onComment, linkOpen, setLinkOpen }: {
   const more: [string, LucideIcon, boolean, () => void][] = [
     ["Strikethrough", Strikethrough, s.strike, () => run().toggleStrike().run()], ["Quote", Quote, s.quote, () => run().toggleBlockquote().run()], ["Code block", SquareCode, s.codeBlock, () => run().toggleCodeBlock().run()], ["Inline code", Code, s.code, () => run().toggleCode().run()],
     ["Superscript", Superscript, s.sup, () => run().unsetSubscript().toggleSuperscript().run()], ["Subscript", Subscript, s.sub, () => run().unsetSuperscript().toggleSubscript().run()],
-    ["Horizontal line", Minus, false, () => { run().setHorizontalRule().run(); ensureTail(editor); }], ["Clear formatting", RemoveFormatting, false, () => run().unsetAllMarks().clearNodes().run()],
+    ["Clear formatting", RemoveFormatting, false, () => run().unsetAllMarks().clearNodes().run()],
+  ];
+  const inserts: [string, LucideIcon, () => void][] = [
+    ["Comment", MessageSquarePlus, onComment], ["Equation", Radical, () => onInsert("equation")], ["Drawing", PenTool, () => onInsert("drawing")], ["Footnote", NotebookPen, () => onInsert("footnote")],
+    ["Page break", SeparatorHorizontal, () => { run().insertContentAt(editor.state.selection.to, { type: "pageBreak" }).run(); ensureTail(editor); }], ["Horizontal line", Minus, () => { run().setHorizontalRule().run(); ensureTail(editor); }],
   ];
   return (
     <div role="group" aria-label="Formatting" className="flex items-center gap-0.5 rounded-xl border border-line bg-raised px-2 py-1 max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap">
@@ -146,7 +150,7 @@ export function Toolbar({ editor, onImage, onComment, linkOpen, setLinkOpen }: {
       <select aria-label="Text style" value={s.level} className={select} onChange={(e) => { const level = Number(e.target.value); if (level) run().setHeading({ level: level as 1 | 2 | 3 }).run(); else run().setParagraph().run(); }}>
         <option value={0}>Normal text</option><option value={1}>Heading 1</option><option value={2}>Heading 2</option><option value={3}>Heading 3</option>
       </select>
-      <select aria-label="Font" value={knownFont ? s.font : "other"} className={`${select} w-21`} onChange={(e) => e.target.value ? run().setFontFamily(e.target.value).run() : run().unsetFontFamily().run()}>
+      <select aria-label="Font" value={knownFont ? s.font : "other"} className={`${select} w-19`} onChange={(e) => e.target.value ? run().setFontFamily(e.target.value).run() : run().unsetFontFamily().run()}>
         {FONTS.map(([name, v]) => <option key={name} value={v} style={{ fontFamily: v || undefined }}>{name}</option>)}
         {!knownFont && <option value="other" disabled>{s.font.split(",")[0].replace(/["']/g, "")}</option>}
       </select>
@@ -179,7 +183,12 @@ export function Toolbar({ editor, onImage, onComment, linkOpen, setLinkOpen }: {
       <Tool label="Image" icon={ImageIcon} onClick={() => file.current?.click()} />
       <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden aria-label="Choose image" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onImage(f); }} />
       <TableMenu editor={editor} inTable={s.table} />
-      <Tool label="Comment (Ctrl+Alt+M)" icon={MessageSquarePlus} onClick={onComment} />
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger aria-label="Insert" title="Insert" className="icon-btn w-11 gap-0.5"><Plus size={18} aria-hidden /><ChevronDown size={12} aria-hidden /></DropdownMenu.Trigger>
+        <DropdownMenu.Portal><DropdownMenu.Content className="menu" align="end" sideOffset={6} onCloseAutoFocus={(e) => e.preventDefault()}>
+          {inserts.map(([label, Icon, action]) => <DropdownMenu.Item key={label} className="menu-item" onSelect={action}><Icon size={16} />{label}</DropdownMenu.Item>)}
+        </DropdownMenu.Content></DropdownMenu.Portal>
+      </DropdownMenu.Root>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger aria-label="More formatting" title="More formatting" className="icon-btn w-11 gap-0.5"><Type size={17} aria-hidden /><ChevronDown size={12} aria-hidden /></DropdownMenu.Trigger>
         <DropdownMenu.Portal><DropdownMenu.Content className="menu" align="end" sideOffset={6} onCloseAutoFocus={keepFocus}>
