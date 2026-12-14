@@ -1,7 +1,7 @@
 # Folio
 A focused document workspace: write, import and share. Built for the Ajaia developer assignment.
 
-- **Live app:** not deployed yet
+- **Live app:** https://folio-three-red.vercel.app
 - **Demo accounts** (deliberately public, so keep private text out): `alice@example.com` (owner), `bob@example.com` (recipient), `charlie@example.com` (outsider). Password for all three: `folio-demo-2026`. The login page has one-click buttons.
 
 ## Review it in two minutes

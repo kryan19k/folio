@@ -4,12 +4,12 @@ Status: DRAFT — replace placeholders with actual verified facts before portal 
 
 ## Links
 - Google Drive folder: TBD
-- Live deployment: TBD
+- Live deployment: https://folio-three-red.vercel.app
 - Walkthrough (3–5 minutes): TBD
 - Source code: included in Drive folder as [actual archive/folder name]
 
 ## Review instructions
-Demo accounts (intentionally public, no private data): alice@example.com, bob@example.com, charlie@example.com; password `folio-demo-2026`. Sign in as Alice, create a document, format it, wait for Saved, refresh, import a supported file, share with Bob; sign in as Bob and open Shared with me. Charlie is denied. Verified locally on 2026-12-13; live check pending.
+Demo accounts (intentionally public, no private data): alice@example.com, bob@example.com, charlie@example.com; password `folio-demo-2026`. Sign in as Alice, create a document, format it, wait for Saved, refresh, import a supported file, share with Bob; sign in as Bob and open Shared with me. Charlie is denied. Verified locally on 2026-12-13; the access tests also pass on the live site.
 
 ## Included files
 - Source code and lockfile, migrations, seed script, tests, .env.example
@@ -23,11 +23,11 @@ Demo accounts (intentionally public, no private data): alice@example.com, bob@ex
 
 ## Working / partial / next
 Working: rich text editing, autosave with offline retry and conflict protection, view-only sharing with revoke, TXT/MD plain-text import, access control in both the API and the database.
-Partial or incomplete: deployment and walkthrough video pending. No shared editing, document deletion or Markdown rendering.
+Partial or incomplete: walkthrough video pending. No shared editing, document deletion or Markdown rendering.
 With another 2–4 hours: prioritize actual unresolved issues, then editor role and conflict UX if useful; real-time collaboration remains a separate design effort.
 
 ## Quality evidence
-`npm test` 26 of 26, `npm run test:integration` 14 of 14 against the hosted database, lint, typecheck and build pass. Live smoke: TBD. Known limitations: shared public demo accounts; no screen-reader or cross-browser pass. Time spent: TBD.
+`npm test` 26 of 26, `npm run test:integration` 14 of 14 against the hosted database, lint, typecheck and build pass. Live: the same 14 integration tests pass against the deployed URL. Known limitations: shared public demo accounts; no screen-reader or cross-browser pass. Time spent: TBD.
 
 ## Delivery checklist
 - [ ] No secrets, node_modules, build caches or private content in archive.

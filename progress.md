@@ -1,13 +1,14 @@
 # Live implementation ledger
-Status: app complete and verified locally against the hosted Supabase database. NOT DEPLOYED.
+Status: app complete and verified locally against the hosted Supabase database. Deployed to Vercel.
 - Actual assignment start (human): TBD
 - Hard stop (start + max 6h, including planning): TBD
 - Submission reserve: final 60 min
 - Implementation started: 2026-12-13 16:04 PST
-- Current task: T12 (deploy)
-- Branch: main (local only, no remote)
-- Live URL / Drive folder / video URL: TBD
-- Blockers: approval to publish to GitHub and Vercel. Deadline still needs setting by the human.
+- Current task: T13 (video and submission, human)
+- Branch: main, github.com/kryan19k/folio (private)
+- Live URL: https://folio-three-red.vercel.app
+- Drive folder / video URL: TBD
+- Blockers: none technical. Deadline still needs setting by the human.
 
 | Milestone | State | Owner | Evidence |
 |---|---|---|---|
@@ -16,11 +17,11 @@ Status: app complete and verified locally against the hosted Supabase database. 
 | M2 editing | done | Claude | unit tests, browser check |
 | M3 sharing/import | done | Claude | integration tests, browser check |
 | M4 QA/polish | done | Claude | see ledger |
-| M5 deployment | pending | unassigned | — |
+| M5 deployment | done | Claude | live integration tests |
 | M6 submission | pending | unassigned | — |
 
 ## Active work
-T12: deploy, set env vars, run `TEST_BASE_URL=<live> npm run test:integration`, then walk the flow signed out.
+T13: record the video, create the Drive folder, submit.
 
 ## Handoff history (append only)
 ### Planning handoff
@@ -39,7 +40,7 @@ T12: deploy, set env vars, run `TEST_BASE_URL=<live> npm run test:integration`, 
 | 2026-12-13 | E02 | browser: import, share, then Bob and Charlie in turn | Bob read-only, Charlie not found. Same browser with sign-out, not two contexts |
 | 2026-12-13 | T07 | browser: simulated offline save, then an edit from elsewhere | draft kept, Retry saved; conflict kept the newer server copy |
 | 2026-12-13 | T11 | browser at 360px and 1280px | no page overflow |
-| — | E03 | deployed app | not run |
+| 2026-12-13 | E03 | `TEST_BASE_URL=https://folio-three-red.vercel.app npm run test:integration`; browser sign-in and document open | 14 of 14 |
 | — | — | screen reader, full keyboard-only pass, Safari and Firefox | not run |
 
 ## Scope cuts and blockers
