@@ -14,12 +14,12 @@ Found by running the code, and corrected by the agent:
 - Phase 3, two sessions side by side: an open editor kept its tools after being switched to view-only (the server refused the saves). The live check now returns the role. A test also caught editors joining the live channel before their sign-in was attached.
 - The human reviewed the first version, judged it too basic, and directed the new design, themes and wider feature set.
 
-[Human: add your own example of something you changed or rejected.]
+My own call: I rejected the first version as too basic, supplied a new design to match, and asked for light and dark themes. When live co-editing, suggestions and page layout were listed as left out, I had them added.
 
 ## Verification and judgment
 Agent-run: lint, typecheck, build, 43 unit tests, 28 integration tests including direct row-level-security and live-channel probes, and browser checks. Results and gaps are in progress.md.
 
-Human-run: [add what you checked yourself].
+Human-run: I tested the features myself and checked security, making sure nothing sensitive, such as API keys, was exposed.
 
 ## Working log (append throughout build)
 | Time | Tool/model | Task | Proposal/output | Accepted/changed/rejected and why | Verification |
