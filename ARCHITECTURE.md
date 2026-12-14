@@ -1,4 +1,17 @@
-# Architecture — proposed design (revise to match implementation)
+# Architecture
+## Differences from the original design below
+The sections after this one are the planning design, and the build follows them except here:
+- **No browser Supabase client.** Login is a server action, so the browser only ever talks to this app.
+- **Content loads on mount** through `GET /api/documents/:id` after the server page checks access. Browser Back and Forward therefore never revive a stale copy.
+- **Revisions** advance only in the `documents_advance_revision` trigger. Column grants stop clients from writing `revision`, `owner_id` or timestamps.
+- **RLS helpers** are `private.is_document_owner` and `private.has_document_share`.
+- **Migrations and seed use `DATABASE_URL`**, so no service-role key exists anywhere. The seed writes Supabase `auth` tables by SQL.
+- **Demo password** is a committed constant in `lib/demo-accounts.json`, shared by the login page and the seed.
+- **`proxy.ts`** refreshes sessions and redirects signed-out visitors. Pages, API routes and RLS each still check access.
+- **Autosave logic** is the plain class `lib/autosave.ts`, so it is testable without React.
+- **Page status:** an inaccessible document page shows "not found" but streams with HTTP 200, because the loading state is sent first. The API returns a real 404.
+
+# Original design
 ## Decision summary
 Next.js monolith (App Router, TS), Tiptap JSON, Supabase Postgres + Auth, Vercel. Single deployable service; no WebSocket or background worker. Server route handlers and shared server-only DAL, DB RLS, optimistic concurrency. Viewer sharing is sufficient for P0; editing by multiple users is deferred. Database survives deploys and refreshes. Auth uses seeded password accounts to avoid email setup. All reviewers use demo data only. Verify free access/quotas and deployment terms before committing.
 

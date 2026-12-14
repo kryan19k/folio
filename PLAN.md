@@ -1,5 +1,5 @@
 # Folio — implementation master plan
-Status: planned, not implemented. Assignment: Ajaia I-Native Full Stack Developer.
+Status: M1 to M4 built and verified locally against the hosted database; deployment and submission remain. Assignment: Ajaia I-Native Full Stack Developer.
 
 ## Product contract
 A focused document workspace for writing, importing and sharing. Primary journey: sign in as Alice → create and format a document → see Saved → reload → import a text file → grant Bob access → sign in as Bob → see Shared with me → open document. A third user Charlie cannot access it even with its URL. No real-time coediting promises. Better than a generic clone in clarity of save state, sharing transparency and visual finish, not feature count.
@@ -22,22 +22,22 @@ At 120 min if behind: cut Markdown support to TXT, search, dark theme and outlin
 
 ## Milestones — executable backlog
 ### M0 — foundation
-- [ ] T00 inspect existing repo, package manager and working tree; do not overwrite user work. Record clock/deadline.
-- [ ] T01 scaffold Next App Router TypeScript, Tailwind, ESLint, npm lockfile. Install only needed dependencies: Tiptap React/PM/StarterKit, underline only if not in installed kit, Supabase JS/SSR, Zod, Lucide, Vitest. Playwright if available. Pin resolved versions in lockfile. Use currently supported Node version compatible with deployment.
+- [x] T00 inspect existing repo, package manager and working tree; do not overwrite user work. Record clock/deadline.
+- [x] T01 scaffold Next App Router TypeScript, Tailwind, ESLint, npm lockfile. Install only needed dependencies: Tiptap React/PM/StarterKit, underline only if not in installed kit, Supabase JS/SSR, Zod, Lucide, Vitest. Playwright if available. Pin resolved versions in lockfile. Use currently supported Node version compatible with deployment.
 - [ ] T02 create .env.example, gitignore, scripts (dev/build/start/lint/typecheck/test), shell and preview deploy. Provision free-access Postgres/Auth and check quotas/deployment availability. Never use local SQLite on ephemeral serverless disk.
 ### M1 — identity and data
-- [ ] T03 migration and seed script per architecture; three demo accounts; login with normal Supabase password auth (no public service key). Login page offers clear demo credentials/buttons using deliberately public demo passwords. No signup or external email sending.
-- [ ] T04 implement server-only auth/DAL, validation, scoped list/create/detail/patch routes. All requests derive actor from verified auth; implement RLS and restricted grant changes. Verify unauthenticated and unrelated users denied.
-- [ ] T05 workspace with My documents / Shared with me, New document, recent order, empty/error/loading states. Click creates then redirects; prevent duplicate submissions. Show owner and updated time.
+- [x] T03 migration and seed script per architecture; three demo accounts; login with normal Supabase password auth (no public service key). Login page offers clear demo credentials/buttons using deliberately public demo passwords. No signup or external email sending.
+- [x] T04 implement server-only auth/DAL, validation, scoped list/create/detail/patch routes. All requests derive actor from verified auth; implement RLS and restricted grant changes. Verify unauthenticated and unrelated users denied.
+- [x] T05 workspace with My documents / Shared with me, New document, recent order, empty/error/loading states. Click creates then redirects; prevent duplicate submissions. Show owner and updated time.
 ### M2 — writing
-- [ ] T06 Tiptap editor client component, immediatelyRender:false; load persisted JSON once per doc; read-only for shared viewers. Toolbar bold, italic, underline, paragraph/H1/H2/H3, bullet/ordered lists, undo/redo. Focus selection after toolbar actions. Accessible labels and active states. No custom contentEditable.
-- [ ] T07 rename and autosave via PATCH revision contract. Debounce ~700ms, serialize saves, dirty generation tracking, conflict/retry handling, Ctrl/Cmd+S, visible Saving/Saved/Unsaved/Conflict. Never overwrite newer revision silently. Test rapid typing and slow requests. Keep local dirty content on failure, warn before navigation; explicit save before in-app back.
+- [x] T06 Tiptap editor client component, immediatelyRender:false; load persisted JSON once per doc; read-only for shared viewers. Toolbar bold, italic, underline, paragraph/H1/H2/H3, bullet/ordered lists, undo/redo. Focus selection after toolbar actions. Accessible labels and active states. No custom contentEditable.
+- [x] T07 rename and autosave via PATCH revision contract. Debounce ~700ms, serialize saves, dirty generation tracking, conflict/retry handling, Ctrl/Cmd+S, visible Saving/Saved/Unsaved/Conflict. Never overwrite newer revision silently. Test rapid typing and slow requests. Keep local dirty content on failure, warn before navigation; explicit save before in-app back.
 ### M3 — collaboration and import
-- [ ] T08 owner-only share dialog: choose seeded account/email, grant viewer access, show existing members; copy authenticated link; revoke if time (recommended). Bob sees shared doc and read-only toolbar, Charlie gets 404. Public URL alone does not grant access. Editing role optional only with all policy/tests updated.
-- [ ] T09 import .txt and optionally .md as plain text into NEW document; explicitly label Markdown syntax imported literally. Max 512 KiB; UTF-8 strict decode, reject binary/NUL, invalid extension, empty content. Map line breaks into paragraph nodes, never inject HTML. Server checks size and content; no raw file retention. Use multipart route. Show actionable error and supported types.
+- [x] T08 owner-only share dialog: choose seeded account/email, grant viewer access, show existing members; copy authenticated link; revoke if time (recommended). Bob sees shared doc and read-only toolbar, Charlie gets 404. Public URL alone does not grant access. Editing role optional only with all policy/tests updated.
+- [x] T09 import .txt and optionally .md as plain text into NEW document; explicitly label Markdown syntax imported literally. Max 512 KiB; UTF-8 strict decode, reject binary/NUL, invalid extension, empty content. Map line breaks into paragraph nodes, never inject HTML. Server checks size and content; no raw file retention. Use multipart route. Show actionable error and supported types.
 ### M4 — quality
-- [ ] T10 run unit and integration/real browser checks in docs/TESTING.md. Fix security/data-loss and core failures first.
-- [ ] T11 polish typography, accessible controls, mobile overflow, status indicators, word count if easy. Search/dark mode only if all core passes. Avoid fake avatars or fake online presence. No decorative landing page.
+- [x] T10 run unit and integration/real browser checks in docs/TESTING.md. Fix security/data-loss and core failures first.
+- [x] T11 polish typography, accessible controls, mobile overflow, status indicators, word count if easy. Search/dark mode only if all core passes. Avoid fake avatars or fake online presence. No decorative landing page.
 ### M5 — ship
 - [ ] T12 migrate remote DB, seed once without destructive resets, configure Vercel env, production build, test real live URL in incognito. Check that credentials work and are intentionally demo-only. Verify sharing across separate browser contexts and persistence after fresh session.
 ### M6 — submission

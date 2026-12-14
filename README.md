@@ -1,24 +1,35 @@
 # Folio
-A focused document workspace for the Ajaia developer assignment.
+A focused document workspace: write, import and share. Built for the Ajaia developer assignment.
 
-**Current status: planning scaffold only; application not implemented.** Replace this notice and verify all commands/links before submission.
+- **Live app:** not deployed yet
+- **Demo accounts** (deliberately public, so keep private text out): `alice@example.com` (owner), `bob@example.com` (recipient), `charlie@example.com` (outsider). Password for all three: `folio-demo-2026`. The login page has one-click buttons.
 
-## Reviewer quick start (template)
-- Live application: TBD
-- Demo accounts: Alice (owner), Bob (viewer), Charlie (unrelated); actual emails and deliberately public demo password: TBD.
-- Start as Alice, create and format a document, wait for Saved, reload, import a TXT file, share with Bob, sign in as Bob and open Shared with me. Charlie must not have access. Do not store private data in demo accounts.
+## Review it in two minutes
+1. Continue as Alice and create a document. Format some text and wait for **Saved**, then reload.
+2. Import a `.txt` file from the documents page.
+3. Choose **Share** and grant `bob@example.com` access.
+4. Sign out and continue as Bob. The document is under **Shared with me**, read-only.
+5. Continue as Charlie and open the same URL. It is not found.
 
-## Local setup (proposed commands; verify after implementation)
-Requirements: compatible Node/npm versions (record exact tested versions), Supabase project/free local setup if implemented, environment variables in .env.example.
+## Run it locally
+Tested with Node 24.11 and npm 11.6. You need a Supabase project.
+
 1. `npm ci`
-2. Copy `.env.example` to `.env.local`; fill project URL, publishable key, app origin. Keep secret seed credentials local.
-3. Apply `supabase/migrations/001_initial.sql` through SQL editor or documented CLI migration command. Never reset an existing shared database.
-4. Run `npm run seed:demo` (implement script; document exact environment loading and demo credentials).
-5. `npm run dev`; open http://localhost:3000.
-6. `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; record actual results and optional e2e setup.
+2. Copy `.env.example` to `.env.local` and fill it in. `DATABASE_URL` is the Supabase **session pooler** string; the direct host is IPv6-only. Only the two scripts below and the integration tests use it.
+3. `npm run db:migrate` applies `supabase/migrations` once each.
+4. `npm run seed:demo` creates the three accounts and a sample document. It is safe to rerun.
+5. `npm run dev`, then open http://localhost:3000.
 
-## Features and limits
-Target: rich text, persistence, text import, owner/viewer sharing, clear save state. Import `.txt` and optionally `.md` as literal UTF-8 text, max 512 KiB; final UI and README must match actual implementation. No real-time merge or email invites. Demo credentials intentionally shared; not production auth onboarding. Fill actual implemented/partial items before submission.
+## Checks
+| Command | Covers |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run build` | static checks and production build |
+| `npm test` | import, content validation, autosave logic |
+| `npm run test:integration` | real sessions against a running app (`npm run build && npm start`) and the real database, including direct row-level-security probes. Set `TEST_BASE_URL` to test a deployment. Removes the documents it creates. |
 
-## Documentation
-PLAN.md, AGENTS.md, progress.md, ARCHITECTURE.md, AI_WORKFLOW.md, SUBMISSION.md and docs/.
+## What it does, and does not
+Rich text (bold, italic, underline, three heading levels, two list types, undo/redo), autosave with conflict detection, view-only sharing with revoke, and `.txt`/`.md` import up to 512 KiB. Markdown is imported as literal text, not rendered.
+
+Not included: shared editing, real-time collaboration, sign-up, email invitations, document deletion, `.docx`.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for design, [docs/DECISIONS.md](docs/DECISIONS.md) for tradeoffs, [progress.md](progress.md) for test evidence.

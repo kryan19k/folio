@@ -1,25 +1,26 @@
 # Live implementation ledger
-Status: NOT STARTED — planning pack only. No app, deployment or tests verified yet.
+Status: app complete and verified locally against the hosted Supabase database. NOT DEPLOYED.
 - Actual assignment start (human): TBD
 - Hard stop (start + max 6h, including planning): TBD
 - Submission reserve: final 60 min
-- Current task: T00
-- Branch / commit: TBD
+- Implementation started: 2026-12-13 16:04 PST
+- Current task: T12 (deploy)
+- Branch: main (local only, no remote)
 - Live URL / Drive folder / video URL: TBD
-- Blockers: hosting/account access and actual remaining time not yet checked.
+- Blockers: approval to publish to GitHub and Vercel. Deadline still needs setting by the human.
 
 | Milestone | State | Owner | Evidence |
 |---|---|---|---|
-| M0 foundation | pending | unassigned | — |
-| M1 data/auth | pending | unassigned | — |
-| M2 editing | pending | unassigned | — |
-| M3 sharing/import | pending | unassigned | — |
-| M4 QA/polish | pending | unassigned | — |
+| M0 foundation | done except preview deploy | Claude | build passes, database reachable |
+| M1 data/auth | done | Claude | integration tests |
+| M2 editing | done | Claude | unit tests, browser check |
+| M3 sharing/import | done | Claude | integration tests, browser check |
+| M4 QA/polish | done | Claude | see ledger |
 | M5 deployment | pending | unassigned | — |
 | M6 submission | pending | unassigned | — |
 
 ## Active work
-None. On start record clock, branch, task ID, touched paths and next check.
+T12: deploy, set env vars, run `TEST_BASE_URL=<live> npm run test:integration`, then walk the flow signed out.
 
 ## Handoff history (append only)
 ### Planning handoff
@@ -30,7 +31,16 @@ None. On start record clock, branch, task ID, touched paths and next check.
 ## Verification ledger
 | Date/time | Task | Command or manual procedure | Result / evidence |
 |---|---|---|---|
-| TBD | — | — | not run |
+| 2026-12-13 | T03 | `npm run db:migrate`, `npm run seed:demo` twice | applied; second seed only updated |
+| 2026-12-13 | T10 | `npm run lint`, `typecheck`, `build` | pass |
+| 2026-12-13 | U01-U07 | `npm test` | 26 of 26 pass |
+| 2026-12-13 | I01-I10 | `npm run test:integration` on local production build, hosted database | first run 13 of 14: signed-out page returned 200 before redirecting. Fixed in `proxy.ts`; rerun 14 of 14 |
+| 2026-12-13 | E01 | browser: heading, bold, underline, bulleted list, reload | preserved. Italic and numbered list covered by tests, not by hand |
+| 2026-12-13 | E02 | browser: import, share, then Bob and Charlie in turn | Bob read-only, Charlie not found. Same browser with sign-out, not two contexts |
+| 2026-12-13 | T07 | browser: simulated offline save, then an edit from elsewhere | draft kept, Retry saved; conflict kept the newer server copy |
+| 2026-12-13 | T11 | browser at 360px and 1280px | no page overflow |
+| — | E03 | deployed app | not run |
+| — | — | screen reader, full keyboard-only pass, Safari and Firefox | not run |
 
 ## Scope cuts and blockers
 Record time, decision, impact, workaround and whether human approval required.

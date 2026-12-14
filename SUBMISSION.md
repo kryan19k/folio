@@ -9,7 +9,7 @@ Status: DRAFT — replace placeholders with actual verified facts before portal 
 - Source code: included in Drive folder as [actual archive/folder name]
 
 ## Review instructions
-Demo accounts (intentionally public, no private data): Alice TBD; Bob TBD; Charlie TBD; password TBD. Sign in as Alice, create a document, format it, wait for Saved, refresh, import a supported file, share with Bob; sign in as Bob and open Shared with me. Charlie should be denied. Actual behavior: TBD.
+Demo accounts (intentionally public, no private data): alice@example.com, bob@example.com, charlie@example.com; password `folio-demo-2026`. Sign in as Alice, create a document, format it, wait for Saved, refresh, import a supported file, share with Bob; sign in as Bob and open Shared with me. Charlie is denied. Verified locally on 2026-12-13; live check pending.
 
 ## Included files
 - Source code and lockfile, migrations, seed script, tests, .env.example
@@ -22,12 +22,12 @@ Demo accounts (intentionally public, no private data): Alice TBD; Bob TBD; Charl
 - Optional engineering handoff files: PLAN.md, AGENTS.md, progress.md, docs/
 
 ## Working / partial / next
-Working: TBD (only observed features).
-Partial or incomplete: TBD.
+Working: rich text editing, autosave with offline retry and conflict protection, view-only sharing with revoke, TXT/MD plain-text import, access control in both the API and the database.
+Partial or incomplete: deployment and walkthrough video pending. No shared editing, document deletion or Markdown rendering.
 With another 2–4 hours: prioritize actual unresolved issues, then editor role and conflict UX if useful; real-time collaboration remains a separate design effort.
 
 ## Quality evidence
-Actual test commands and results: TBD. Live smoke: TBD. Known limitations: TBD. Time spent: TBD.
+`npm test` 26 of 26, `npm run test:integration` 14 of 14 against the hosted database, lint, typecheck and build pass. Live smoke: TBD. Known limitations: shared public demo accounts; no screen-reader or cross-browser pass. Time spent: TBD.
 
 ## Delivery checklist
 - [ ] No secrets, node_modules, build caches or private content in archive.
