@@ -1,5 +1,5 @@
-import { getDocument, updateDocument } from "@/lib/server/documents";
-import { json, readJson, route } from "@/lib/server/http";
+import { deleteDocument, getDocument, updateDocument } from "@/lib/server/documents";
+import { json, noContent, readJson, route } from "@/lib/server/http";
 import { requireActor } from "@/lib/server/auth";
 import { MAX_CONTENT_BYTES } from "@/lib/editor-schema";
 import { patchSchema } from "@/lib/validation";
@@ -10,4 +10,8 @@ export const PATCH = route(async (request, { params }: Context) => {
   await requireActor();
   const body = patchSchema.parse(await readJson(request, MAX_CONTENT_BYTES + 16 * 1024));
   return json(await updateDocument((await params).id, body));
+});
+export const DELETE = route(async (_request, { params }: Context) => {
+  await deleteDocument((await params).id);
+  return noContent();
 });

@@ -1,6 +1,7 @@
 "use client";
 import { startTransition, useActionState } from "react";
 import { signIn } from "@/app/actions";
+import { Logo } from "@/components/ui";
 import demo from "@/lib/demo-accounts.json";
 
 export function LoginForm() {
@@ -12,8 +13,8 @@ export function LoginForm() {
     startTransition(() => action(form));
   };
   return (
-    <div className="w-full max-w-sm rounded-xl border border-line bg-white p-6 shadow-sm sm:p-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Folio</h1>
+    <div className="w-full max-w-sm rounded-2xl border border-line bg-raised p-6 shadow-sm sm:p-8">
+      <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight"><Logo />Folio</h1>
       <p className="mt-1 text-sm text-muted">Demo workspace. Accounts are public, so keep private text out.</p>
       <div className="mt-6 space-y-2">
         {demo.accounts.map((a) => (

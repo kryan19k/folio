@@ -1,39 +1,97 @@
 @import "tailwindcss";
 
+/* Every colour is a light/dark pair; color-scheme picks the side. */
 @theme {
-  --color-canvas: #f7f7f5;
-  --color-ink: #202124;
-  --color-muted: #62676f;
-  --color-line: #e4e6e8;
-  --color-accent: #4f46e5;
-  --color-accent-soft: #eeedfc;
-  --color-good: #166534;
-  --color-bad: #b91c1c;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --color-canvas: light-dark(#f8f8fe, #101018);
+  --color-panel: light-dark(#fdfdff, #15151f);
+  --color-paper: light-dark(#ffffff, #1a1a26);
+  --color-raised: light-dark(#ffffff, #232333);
+  --color-ink: light-dark(#15152b, #ececf6);
+  --color-muted: light-dark(#5c5e78, #a3a5bf);
+  --color-line: light-dark(#e5e5f1, #2d2d42);
+  --color-hover: light-dark(#f0f0fa, #26263a);
+  --color-accent: light-dark(#4338ca, #aba8ff);
+  --color-accent-soft: light-dark(#e8e7fd, #2d2b58);
+  --color-primary: light-dark(#3630b8, #5049dc);
+  --color-primary-hover: light-dark(#2c27a0, #5f58ea);
+  --color-good: light-dark(#157347, #6fd3a0);
+  --color-bad: light-dark(#b91c1c, #ff9c9c);
+  --color-bad-soft: light-dark(#fef1f1, #3a1c24);
 }
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
 body { background: var(--color-canvas); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-button:not(:disabled) { cursor: pointer; }
-dialog { margin: auto; }
-dialog::backdrop { background: rgb(32 33 36 / 0.4); }
+button:not(:disabled), select:not(:disabled) { cursor: pointer; }
+select option { background: var(--color-raised); color: var(--color-ink); }
 
 @utility btn {
-  @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium whitespace-nowrap hover:bg-canvas disabled:opacity-60;
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3.5 text-sm font-medium whitespace-nowrap text-ink hover:bg-hover disabled:opacity-60;
 }
 @utility btn-primary {
-  @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-accent bg-accent px-3 text-sm font-medium whitespace-nowrap text-white hover:bg-[#4338ca] disabled:opacity-60;
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold whitespace-nowrap text-white hover:bg-primary-hover disabled:opacity-60;
 }
-@utility field { @apply h-10 w-full rounded-lg border border-line bg-white px-3 text-sm; }
+@utility icon-btn { @apply inline-flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-hover disabled:opacity-35; }
+@utility field { @apply h-10 w-full rounded-lg border border-line bg-raised px-3 text-sm text-ink placeholder:text-muted; }
+@utility menu { @apply z-50 min-w-52 rounded-xl border border-line bg-raised p-1.5 text-sm text-ink shadow-xl; }
+@utility menu-item {
+  @apply flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-40 data-highlighted:bg-accent-soft;
+}
+@utility dialog { @apply fixed top-1/2 left-1/2 z-50 max-h-[88dvh] w-[calc(100%-2rem)] -translate-1/2 overflow-y-auto rounded-2xl border border-line bg-raised p-6 text-ink shadow-2xl; }
 
-.folio-editor { min-height: 60vh; font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+/* Document typography */
+.folio-editor { min-height: 60vh; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.folio-editor.folio-preview { min-height: 0; }
 .folio-editor:focus-visible { outline: none; }
-.folio-editor > * + * { margin-top: 0.75em; }
-.folio-editor :is(h1, h2, h3) { font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; }
-.folio-editor h1 { font-size: 2rem; }
-.folio-editor h2 { font-size: 1.5rem; margin-top: 1.4em; }
-.folio-editor h3 { font-size: 1.2rem; margin-top: 1.2em; }
-.folio-editor :is(ul, ol) { padding-left: 1.5rem; }
+.folio-editor > * + * { margin-top: 0.7em; }
+.folio-editor :is(h1, h2, h3) { font-weight: 750; line-height: 1.2; letter-spacing: -0.015em; }
+.folio-editor h1 { font-size: 2.35rem; }
+.folio-editor h2 { font-size: 1.45rem; margin-top: 1.3em; }
+.folio-editor h3 { font-size: 1.15rem; margin-top: 1.2em; }
+.folio-editor :is(ul, ol) { padding-left: 1.6rem; }
 .folio-editor ul { list-style: disc; }
 .folio-editor ol { list-style: decimal; }
-.folio-editor li + li { margin-top: 0.25em; }
+.folio-editor li::marker { color: var(--color-accent); }
+.folio-editor li > * + *, .folio-editor li + li { margin-top: 0.25em; }
+.folio-editor ul[data-type="taskList"] { list-style: none; padding-left: 0.2rem; }
+.folio-editor ul[data-type="taskList"] li { display: flex; gap: 0.7rem; }
+.folio-editor ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
+.folio-editor ul[data-type="taskList"] input { width: 1.1rem; height: 1.1rem; margin-top: 0.25rem; accent-color: var(--color-primary); cursor: pointer; }
+.folio-editor li[data-checked="true"] > div > p { text-decoration: line-through; color: var(--color-muted); }
+.folio-editor blockquote { background: var(--color-accent-soft); border-radius: 0.75rem; padding: 0.8rem 1.2rem 0.8rem 3.1rem; font-style: italic; position: relative; }
+.folio-editor blockquote::before { content: "\201C"; position: absolute; left: 0.9rem; top: 0.45rem; font: 800 3rem/1 Georgia, serif; color: var(--color-accent); }
+.folio-editor a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.folio-editor code { background: var(--color-hover); border-radius: 0.3rem; padding: 0.1em 0.35em; font: 0.88em ui-monospace, Consolas, monospace; }
+.folio-editor pre { background: var(--color-hover); border-radius: 0.75rem; padding: 1rem; overflow-x: auto; }
+.folio-editor pre code { background: none; padding: 0; }
+.folio-editor hr { border-color: var(--color-line); margin-block: 1.4em; }
+.folio-editor mark { border-radius: 0.2rem; padding: 0.05em 0.1em; background: #fde68a; color: #15152b; }
+.folio-editor img { max-width: 100%; height: auto !important; border-radius: 0.5rem; }
+.folio-editor .tableWrapper { overflow-x: auto; }
+.folio-editor table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+.folio-editor :is(td, th) { border: 1px solid var(--color-line); padding: 0.45rem 0.65rem; vertical-align: top; position: relative; min-width: 3rem; text-align: left; }
+.folio-editor th { background: var(--color-hover); font-weight: 650; }
+.folio-editor .selectedCell { background: var(--color-accent-soft); }
+.folio-editor .column-resize-handle { position: absolute; inset: 0 -2px 0 auto; width: 4px; background: var(--color-accent); pointer-events: none; }
+.folio-editor.resize-cursor { cursor: col-resize; }
+.folio-editor .ProseMirror-selectednode:not([data-resize-container]), .folio-editor .ProseMirror-selectednode[data-resize-container] img { outline: 2px solid var(--color-accent); }
+.folio-editor [data-resize-handle] { width: 10px; height: 10px; background: var(--color-accent); border: 2px solid var(--color-paper); border-radius: 50%; z-index: 2; }
+.folio-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-muted); float: left; height: 0; pointer-events: none; }
+.folio-find { background: #fde68a; color: #15152b; }
+.folio-find-active { background: #fb923c; }
+.folio-comment { background: color-mix(in srgb, var(--color-accent) 18%, transparent); border-bottom: 2px solid var(--color-accent); cursor: pointer; }
+.folio-comment-active { background: color-mix(in srgb, var(--color-accent) 38%, transparent); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media print {
+  :root { color-scheme: light !important; }
+  body { background: white; }
+  .no-print { display: none !important; }
+  .print-flow { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; max-width: none !important; zoom: 1 !important; }
+  .folio-comment, .folio-find { background: none; border: 0; }
+  .folio-editor :is(img, tr, blockquote) { break-inside: avoid; }
+  .folio-editor :is(h1, h2, h3) { break-after: avoid; }
+}

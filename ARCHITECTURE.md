@@ -11,6 +11,20 @@ The sections after this one are the planning design, and the build follows them 
 - **Autosave logic** is the plain class `lib/autosave.ts`, so it is testable without React.
 - **Page status:** an inaccessible document page shows "not found" but streams with HTTP 200, because the loading state is sent first. The API returns a real 404.
 
+
+## Second phase: the full workspace
+Migrations `002_workspace.sql` and `003_images.sql`. Every rule below is enforced by row-level security as well as by the API.
+- **Roles:** owner, editor, viewer, from `private.document_role(doc)`. Editors change title and content. Only owners share, trash or delete. Viewers read and comment. A trashed document is visible to its owner only.
+- **Simultaneous edits:** `lib/merge.ts` does a three-way merge by top-level block. A save that loses the revision check (409) fetches the newer copy, merges and retries. If both people changed the same block, autosave stops and the user chooses. `components/editor/session.ts` owns this.
+- **Near-live updates:** `POST /api/documents/:id/live` every 3 seconds while the tab is visible records presence and returns the revision, people and a comment fingerprint. This needs no socket server, at the cost of about 3 seconds of delay.
+- **Versions:** a trigger keeps the replaced state at most every 5 minutes, or whenever the author changes, up to 50.
+- **Comments** store the quoted text and position. Highlights are editor decorations, so comments never alter the document. If the quoted text is rewritten, the comment stays in the panel without a highlight.
+- **Images** are stored in Postgres (2 MB each, 60 per document) and served through an access-checked route. Copied content gets its own images.
+- **File conversion** runs in the browser (`lib/convert.ts`). Files become structured JSON, unsafe links and attributes are dropped, and the server validates the result.
+- **Theme:** CSS `light-dark()` tokens plus a cookie, so pages never flash the wrong theme.
+
+`PATCH /api/documents/:id` now returns the summary without content. New routes: `live`, `state`, `duplicate`, `images`, `versions`, `comments`, and `PATCH shares/:userId`.
+
 # Original design
 ## Decision summary
 Next.js monolith (App Router, TS), Tiptap JSON, Supabase Postgres + Auth, Vercel. Single deployable service; no WebSocket or background worker. Server route handlers and shared server-only DAL, DB RLS, optimistic concurrency. Viewer sharing is sufficient for P0; editing by multiple users is deferred. Database survives deploys and refreshes. Auth uses seeded password accounts to avoid email setup. All reviewers use demo data only. Verify free access/quotas and deployment terms before committing.

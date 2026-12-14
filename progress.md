@@ -1,5 +1,5 @@
 # Live implementation ledger
-Status: app complete and verified locally against the hosted Supabase database. Deployed to Vercel.
+Status: second phase (new design, themes, collaboration features) verified locally against the hosted database. First phase is live.
 - Actual assignment start (human): TBD
 - Hard stop (start + max 6h, including planning): TBD
 - Submission reserve: final 60 min
@@ -41,6 +41,11 @@ T13: record the video, create the Drive folder, submit.
 | 2026-12-13 | T07 | browser: simulated offline save, then an edit from elsewhere | draft kept, Retry saved; conflict kept the newer server copy |
 | 2026-12-13 | T11 | browser at 360px and 1280px | no page overflow |
 | 2026-12-13 | E03 | `TEST_BASE_URL=https://folio-three-red.vercel.app npm run test:integration`; browser sign-in and document open | 14 of 14 |
+| 2026-12-13 17:05 | Phase 2 | `npm run lint`, `typecheck`, `build`, `npm test` | pass; 38 of 38 |
+| 2026-12-13 17:05 | Phase 2 | `npm run test:integration`, local production build, hosted database | 23 of 23 |
+| 2026-12-13 17:06 | Phase 2 | phase 1 integration tests against the live (old) deployment after migrations 002 and 003 | 14 of 14 |
+| 2026-12-13 | Phase 2 | browser as Alice, with Bob editing through the API | live update, stale-save merge, same-paragraph conflict, save as copy, comments shown, find and replace, version restore, Word round trip, Markdown import, image, table, trash, both themes, 375px without overflow. Found and fixed: Word images dropped on import, copied images tied to the original document |
+| — | Phase 2 | two real browsers side by side, printing, replying to and resolving comments by hand | not run |
 | — | — | screen reader, full keyboard-only pass, Safari and Firefox | not run |
 
 ## Scope cuts and blockers

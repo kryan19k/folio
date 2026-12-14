@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateContent, EMPTY_DOC } from "@/lib/editor-schema";
+import { cleanContent, validateContent, EMPTY_DOC } from "@/lib/editor-schema";
 import { importText, MAX_IMPORT_BYTES } from "@/lib/import-text";
 import { patchSchema, titleSchema } from "@/lib/validation";
 
@@ -49,17 +49,27 @@ describe("content validation", () => {
   it.each([
     ["null", null],
     ["non-doc root", para("x")],
-    ["unknown node", doc({ type: "image", attrs: { src: "x" } })],
-    ["unknown mark", doc({ type: "paragraph", content: [{ type: "text", text: "x", marks: [{ type: "link", attrs: { href: "javascript:1" } }] }] })],
+    ["unknown node", doc({ type: "iframe" })],
+    ["inline image data", doc({ type: "image", attrs: { src: "data:image/png;base64,AA" } })],
+    ["image over http", doc({ type: "image", attrs: { src: "http://x.example/a.png" } })],
+    ["script link", doc({ type: "paragraph", content: [{ type: "text", text: "x", marks: [{ type: "link", attrs: { href: "javascript:1" } }] }] })],
     ["unexpected attribute", doc({ type: "paragraph", attrs: { onclick: "x" } })],
     ["bad heading level", doc({ type: "heading", attrs: { level: 4 } })],
     ["malformed nesting", doc({ type: "listItem", content: [para("x")] })],
     ["empty doc", doc()],
     ["NUL text", doc(para("a\0b"))],
     ["too deep", doc(nested(20))],
-    ["too many nodes", doc(...Array.from({ length: 20_001 }, () => ({ type: "paragraph" })))],
-    ["too large", doc(para("a".repeat(1024 * 1024)))],
+    ["too many nodes", doc(...Array.from({ length: 30_001 }, () => ({ type: "paragraph" })))],
+    ["too large", doc(para("a".repeat(2 * 1024 * 1024)))],
   ])("U04 rejects %s", (_name, value) => { expect(() => validateContent(value)).toThrow(); });
+  it("cleans pasted content down to something that can be saved", () => {
+    const cleaned = cleanContent(doc(
+      { type: "paragraph", attrs: { onclick: "x" }, content: [{ type: "text", text: "a\0b", marks: [{ type: "link", attrs: { href: "javascript:1" } }, { type: "bold" }] }] },
+      { type: "image", attrs: { src: "file:///c:/a.png" } },
+    ) as never);
+    expect(cleaned).toEqual(doc({ type: "paragraph", content: [{ type: "text", text: "ab", marks: [{ type: "bold" }] }] }));
+    expect(() => validateContent(cleaned)).not.toThrow();
+  });
   it("U05 validates titles and patches", () => {
     expect(titleSchema.safeParse("   ").success).toBe(false);
     expect(titleSchema.safeParse("a".repeat(121)).success).toBe(false);

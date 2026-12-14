@@ -1,5 +1,7 @@
 export type SaveState = "saved" | "unsaved" | "saving" | "error" | "conflict";
-export type SaveResult = { ok: true; revision: number } | { ok: false; conflict: boolean; message: string };
+export type SaveResult = { ok: true; revision: number } | { ok: false; conflict: boolean; message: string }
+  /** Newer server changes were merged into the draft; save again on top of them. */
+  | { ok: false; rebased: number };
 
 /**
  * Serialized autosave. At most one request is in flight; edits made meanwhile
@@ -19,6 +21,11 @@ export class Autosave<T> {
     onState?: (state: SaveState, message?: string) => void;
     delay?: number;
   }) {}
+
+  get revision() { return this.options.revision; }
+  get saving() { return !!this.running; }
+  /** Adopts a newer server revision that the draft already includes. */
+  rebase(revision: number) { this.options.revision = revision; }
 
   get dirty() { return this.generation !== this.acknowledged; }
 
@@ -40,6 +47,7 @@ export class Autosave<T> {
   }
 
   private async drain() {
+    let merges = 0;
     while (this.dirty) {
       const generation = this.generation;
       this.set("saving");
@@ -48,6 +56,10 @@ export class Autosave<T> {
         result = await this.options.save(this.latest as T, this.options.revision);
       } catch {
         result = { ok: false, conflict: false, message: "Could not reach the server. Your changes are still here." };
+      }
+      if ("rebased" in result) {
+        if (++merges <= 5) { this.options.revision = result.rebased; continue; }
+        result = { ok: false, conflict: false, message: "This document is very busy. Your changes are still here." };
       }
       if (!result.ok) {
         clearTimeout(this.timer); // no blind retries; the next edit or Retry tries again

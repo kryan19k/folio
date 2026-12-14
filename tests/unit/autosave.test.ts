@@ -66,3 +66,15 @@ it("U07 a conflict stops autosave and never overwrites", async () => {
   expect(autosave.state).toBe("conflict");
   expect(autosave.dirty).toBe(true);
 });
+
+it("sends merged work again with the newer revision", async () => {
+  const { autosave, save, pending } = setup();
+  autosave.change("a");
+  const done = autosave.flush();
+  pending[0]({ ok: false, rebased: 4 });
+  await settle();
+  expect(save.mock.calls[1]).toEqual(["a", 4]);
+  pending[1]({ ok: true, revision: 5 });
+  expect(await done).toBe(true);
+  expect(autosave.revision).toBe(5);
+});

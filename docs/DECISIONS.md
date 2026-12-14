@@ -17,3 +17,9 @@
 D08 to D11 were made on 2026-12-13 by the implementation agent during the build.
 
 Append actual deviations: date/time, author, decision, options considered, rationale, consequences, tests/evidence. Do not erase earlier decisions.
+
+## Second phase (2026-12-13, requested by the human after reviewing the first version)
+- **Scope beyond the plan:** PLAN.md allowed one stretch item. The human asked for a new design, two themes and broad Google Docs coverage, so the scope cuts for editor role, history, comments and file formats were lifted.
+- **Block merge over a CRDT:** it keeps plain JSON documents, the revision contract and serverless hosting. The cost is a prompt when two people edit one paragraph at the same moment.
+- **Polling over websockets:** one deployable service; changes take about 3 seconds to appear.
+- **Images in Postgres over object storage:** one access rule and no extra service. Revisit if documents become image-heavy.

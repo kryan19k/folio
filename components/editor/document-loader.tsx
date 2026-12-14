@@ -6,7 +6,7 @@ import type { FolioDocument } from "@/lib/types";
 import Loading from "@/app/documents/loading";
 import { DocumentEditor } from "./document-editor";
 
-export function DocumentLoader({ id, accountName }: { id: string; accountName: string }) {
+export function DocumentLoader({ id }: { id: string }) {
   const [document, setDocument] = useState<FolioDocument>();
   const [error, setError] = useState("");
   useEffect(() => {
@@ -27,5 +27,5 @@ export function DocumentLoader({ id, accountName }: { id: string; accountName: s
       </div>
     </main>
   );
-  return document ? <DocumentEditor document={document} accountName={accountName} /> : <Loading />;
+  return document ? <DocumentEditor document={document} /> : <Loading />;
 }

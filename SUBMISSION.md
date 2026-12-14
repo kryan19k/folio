@@ -9,7 +9,7 @@ Status: DRAFT — replace placeholders with actual verified facts before portal 
 - Source code: included in Drive folder as [actual archive/folder name]
 
 ## Review instructions
-Demo accounts (intentionally public, no private data): alice@example.com, bob@example.com, charlie@example.com; password `folio-demo-2026`. Sign in as Alice, create a document, format it, wait for Saved, refresh, import a supported file, share with Bob; sign in as Bob and open Shared with me. Charlie is denied. Verified locally on 2026-12-13; the access tests also pass on the live site.
+Demo accounts (intentionally public, no private data): alice@example.com, bob@example.com, charlie@example.com; password `folio-demo-2026`. Follow "Review it in three minutes" in README.md. Verified locally on 2026-12-13.
 
 ## Included files
 - Source code and lockfile, migrations, seed script, tests, .env.example
@@ -22,12 +22,12 @@ Demo accounts (intentionally public, no private data): alice@example.com, bob@ex
 - Optional engineering handoff files: PLAN.md, AGENTS.md, progress.md, docs/
 
 ## Working / partial / next
-Working: rich text editing, autosave with offline retry and conflict protection, view-only sharing with revoke, TXT/MD plain-text import, access control in both the API and the database.
-Partial or incomplete: walkthrough video pending. No shared editing, document deletion or Markdown rendering.
-With another 2–4 hours: prioritize actual unresolved issues, then editor role and conflict UX if useful; real-time collaboration remains a separate design effort.
+Working: rich text editing with tables and images, autosave with offline retry, viewer and editor sharing, merging of simultaneous edits, comments, version history, trash, Word/Markdown/HTML/text import, Word/HTML/text export, light and dark themes, access control in both the API and the database.
+Partial or incomplete: walkthrough video pending. Edits from others arrive about every 3 seconds, not per keystroke. README.md lists what is left out.
+With another 2–4 hours: suggestion mode, then a screen-reader and cross-browser pass.
 
 ## Quality evidence
-`npm test` 26 of 26, `npm run test:integration` 14 of 14 against the hosted database, lint, typecheck and build pass. Live: the same 14 integration tests pass against the deployed URL. Known limitations: shared public demo accounts; no screen-reader or cross-browser pass. Time spent: TBD.
+`npm test` 38 of 38, `npm run test:integration` 23 of 23 against the hosted database, lint, typecheck and build pass. Known limitations: shared public demo accounts; no screen-reader or cross-browser pass. Time spent: TBD.
 
 ## Delivery checklist
 - [ ] No secrets, node_modules, build caches or private content in archive.

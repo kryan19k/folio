@@ -2,22 +2,18 @@
 // Never deletes anything and never touches an existing document.
 import { readFileSync } from "node:fs";
 import { connect } from "./db.mjs";
+// Node runs this TypeScript file directly; it has no imports of its own at run time.
+import { designSystem, roadmap, strategy } from "../lib/templates.ts";
 
 // Deliberately public demo credentials, shared with the login page.
 const demo = JSON.parse(readFileSync(new URL("../lib/demo-accounts.json", import.meta.url), "utf8"));
 
-const text = (t, ...marks) => ({ type: "text", text: t, ...(marks.length && { marks: marks.map((type) => ({ type })) }) });
-const p = (...content) => ({ type: "paragraph", content });
-const h = (level, t) => ({ type: "heading", attrs: { level }, content: [text(t)] });
-const li = (t) => ({ type: "listItem", content: [p(text(t))] });
-const sample = { type: "doc", content: [
-  h(1, "Welcome to Folio"),
-  p(text("A focused place to "), text("write", "bold"), text(", "), text("import", "italic"), text(" and "), text("share", "underline"), text(" documents.")),
-  h(2, "Try it"),
-  { type: "orderedList", attrs: { start: 1 }, content: [li("Edit this page and watch the save status."), li("Reload. Your formatting is still here."), li("Share it with Bob, then sign in as Bob.")] },
-  h(2, "Good to know"),
-  { type: "bulletList", content: [li("People you share with can view, not edit."), li("A link alone never grants access.")] },
-] };
+const documents = {
+  Alice: [["Product Roadmap", roadmap], ["Q1 Product Strategy", strategy]],
+  Bob: [["Design System Update", designSystem]],
+};
+const sharedWith = { "Q1 Product Strategy": ["Bob", "editor"], "Design System Update": ["Alice", "viewer"] };
+const ids = {}, shares = [];
 
 const db = await connect();
 try {
@@ -43,11 +39,16 @@ try {
     }
     await db.query("insert into public.profiles (id, email, display_name) values ($1, $2, $3) on conflict (id) do update set display_name = excluded.display_name", [id, email, name]);
     console.log(`${found.rowCount ? "updated" : "created"} ${email}`);
-    if (name === "Alice" && !(await db.query("select 1 from public.documents where owner_id = $1 limit 1", [id])).rowCount) {
-      await db.query("insert into public.documents (owner_id, title, content) values ($1, 'Welcome to Folio', $2)", [id, sample]);
-      console.log("created sample document");
+    ids[name] = id;
+    for (const [title, content] of documents[name] ?? []) {
+      if ((await db.query("select 1 from public.documents where owner_id = $1 and title = $2", [id, title])).rowCount) continue;
+      const added = await db.query("insert into public.documents (owner_id, title, content, updated_by) values ($1, $2, $3, $1) returning id", [id, title, content]);
+      console.log(`created ${title}`);
+      if (sharedWith[title]) shares.push([added.rows[0].id, ...sharedWith[title]]);
     }
   }
+  for (const [document, name, role] of shares)
+    await db.query("insert into public.document_shares (document_id, user_id, role) values ($1, $2, $3)", [document, ids[name], role]);
   await db.query("commit");
 } catch (error) { await db.query("rollback"); throw error; }
 finally { await db.end(); }
