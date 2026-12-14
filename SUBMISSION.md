@@ -6,10 +6,10 @@ Status: DRAFT — replace placeholders with actual verified facts before portal 
 - Google Drive folder: TBD
 - Live deployment: https://folio-three-red.vercel.app
 - Walkthrough (3–5 minutes): TBD
-- Source code: included in Drive folder as [actual archive/folder name]
+- Source code: included in Drive folder as folio-source.zip
 
 ## Review instructions
-Demo accounts (intentionally public, no private data): alice@example.com, bob@example.com, charlie@example.com; password `folio-demo-2026`. Follow "Review it in three minutes" in README.md. Verified locally on 2026-12-13.
+Demo accounts (intentionally public, no private data): alice@example.com, bob@example.com, charlie@example.com; password `folio-demo-2026`. Follow "Review it in three minutes" in README.md. Verified locally and on the live site on 2026-12-13.
 
 ## Included files
 - Source code and lockfile, migrations, seed script, tests, .env.example
@@ -27,7 +27,7 @@ Partial or incomplete: walkthrough video pending. README.md lists what is left o
 With another 2–4 hours: a screen-reader and cross-browser pass, then suggestions for formatting.
 
 ## Quality evidence
-`npm test` 43 of 43, `npm run test:integration` 28 of 28 against the hosted database, lint, typecheck and build pass. Known limitations: shared public demo accounts; no screen-reader or cross-browser pass. Time spent: TBD.
+`npm test` 43 of 43, `npm run test:integration` 28 of 28 against the live site, lint, typecheck and build pass. Known limitations: shared public demo accounts; no screen-reader or cross-browser pass. Time spent: TBD.
 
 ## Delivery checklist
 - [ ] No secrets, node_modules, build caches or private content in archive.

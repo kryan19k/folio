@@ -1,5 +1,5 @@
 # Live implementation ledger
-Status: third phase (live co-editing, suggestions, page layout, equations, drawings) verified locally against the hosted database. First phase is live; phases 2 and 3 are not deployed.
+Status: third phase (live co-editing, suggestions, page layout, equations, drawings) verified locally against the hosted database. All phases are live.
 - Actual assignment start (human): TBD
 - Hard stop (start + max 6h, including planning): TBD
 - Submission reserve: final 60 min
@@ -51,6 +51,7 @@ T13: record the video, create the Drive folder, submit.
 | 2026-12-13 | Phase 3 | Alice and Bob signed in side by side (two origins in one browser) | typing in one line from both sides, named cursors, separate undo, suggestions, restore while both are open, fallback with the live connection blocked, viewer sees typing, downgrade and removal while open. Found and fixed: a downgraded person kept editing tools |
 | 2026-12-13 | Phase 3 | browser: equation, drawing, footnote, page setup | insert and re-edit; every sheet 11 in tall at 50, 100 and 150% zoom; dialogs at 375px in dark mode |
 | 2026-12-13 | Phase 3 | headless Edge print to PDF; Word export read as XML; Word re-import | 6 Letter pages with header, footer and numbers; tracked changes, footnote, page size present; footnote and drawing survive re-import. The Word file was not opened in Word |
+| 2026-12-13 17:46 | Phases 2 and 3 live | `TEST_BASE_URL=https://folio-three-red.vercel.app npm run test:integration`; browser sign-in, document open and live channel joined | 28 of 28 |
 | — | Phase 2 | replying to and resolving comments by hand | not run |
 | — | — | screen reader, full keyboard-only pass, Safari and Firefox | not run |
 
