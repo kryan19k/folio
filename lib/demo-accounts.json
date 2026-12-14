@@ -1,0 +1,8 @@
+{
+  "password": "folio-demo-2026",
+  "accounts": [
+    { "name": "Alice", "email": "alice@example.com", "role": "Owns the sample document" },
+    { "name": "Bob", "email": "bob@example.com", "role": "Receives shared documents" },
+    { "name": "Charlie", "email": "charlie@example.com", "role": "Has no access until invited" }
+  ]
+}

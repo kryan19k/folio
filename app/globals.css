@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #f7f7f5;
+  --color-ink: #202124;
+  --color-muted: #62676f;
+  --color-line: #e4e6e8;
+  --color-accent: #4f46e5;
+  --color-accent-soft: #eeedfc;
+  --color-good: #166534;
+  --color-bad: #b91c1c;
+}
+body { background: var(--color-canvas); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+button:not(:disabled) { cursor: pointer; }
+dialog { margin: auto; }
+dialog::backdrop { background: rgb(32 33 36 / 0.4); }
+
+@utility btn {
+  @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium whitespace-nowrap hover:bg-canvas disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-accent bg-accent px-3 text-sm font-medium whitespace-nowrap text-white hover:bg-[#4338ca] disabled:opacity-60;
+}
+@utility field { @apply h-10 w-full rounded-lg border border-line bg-white px-3 text-sm; }
+
+.folio-editor { min-height: 60vh; font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+.folio-editor:focus-visible { outline: none; }
+.folio-editor > * + * { margin-top: 0.75em; }
+.folio-editor :is(h1, h2, h3) { font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; }
+.folio-editor h1 { font-size: 2rem; }
+.folio-editor h2 { font-size: 1.5rem; margin-top: 1.4em; }
+.folio-editor h3 { font-size: 1.2rem; margin-top: 1.2em; }
+.folio-editor :is(ul, ol) { padding-left: 1.5rem; }
+.folio-editor ul { list-style: disc; }
+.folio-editor ol { list-style: decimal; }
+.folio-editor li + li { margin-top: 0.25em; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
